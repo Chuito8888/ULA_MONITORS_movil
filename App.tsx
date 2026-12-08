@@ -1,18 +1,85 @@
-import { ScreenContent } from 'components/ScreenContent';
-import { StatusBar } from 'expo-status-bar';
-import './global.css';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import React from "react";
+import {
+  Button,
+  SafeAreaView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import {
+  LoginController,
+  LoginRenderState,
+} from "./components/Login";
 
-//El archivo App.tsx va a ser como nuestro main por así decirlo
-//El Screencontent se puede usar para mostrar lo que se verá en la app al principio, obviamente lo que está en código ahora se va a cambiar
-//La carpeta components llevará todos los componentes que vayamos a utilizar
-//La carpeta Hooks llevará todos los hooks que vayamos a utilizar
-//Es posible que se cree una nueva carpeta para las pantallas usando navigate (o lo que sería el equivalente de las rutas en web)
+function LoginScreen({ state }: { state: LoginRenderState }) {
+  if (state.isRestoringSession) {
+    return (
+      <SafeAreaView>
+        <Text>Restaurando sesión...</Text>
+      </SafeAreaView>
+    );
+  }
+
+  if (state.isAuthenticated) {
+    return (
+      <SafeAreaView>
+        <View>
+          <Text>Sesión iniciada correctamente.</Text>
+          <Text selectable>Token: {state.token}</Text>
+          <Button title="Cerrar sesión" onPress={state.logout} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView>
+      <View>
+        <Text>Iniciar sesión - Técnico en Terreno</Text>
+
+        <TextInput
+          placeholder="Usuario"
+          value={state.username}
+          onChangeText={state.setUsername}
+          autoCapitalize="none"
+          autoCorrect={false}
+          editable={!state.isLoading}
+        />
+
+        <TextInput
+          placeholder="Contraseña"
+          value={state.password}
+          onChangeText={state.setPassword}
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          editable={!state.isLoading}
+        />
+
+        {state.error ? (
+          <View>
+            <Text>Error ({state.error.type}): {state.error.message}</Text>
+          </View>
+        ) : null}
+
+        <Button
+          title={state.isLoading ? "Validando..." : "Ingresar"}
+          onPress={state.submitLogin}
+          disabled={state.isLoading}
+        />
+      </View>
+    </SafeAreaView>
+  );
+}
+
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <ScreenContent title="Esto es un ejemplo para que el proyecto se vea 'en blanco'" />
-      <StatusBar style="auto" />
-    </SafeAreaProvider>
+    <LoginController
+      onSuccess={(token) => {
+        console.log("Login OK, token recibido:", token);
+      }}
+    >
+      {(state) => <LoginScreen state={state} />}
+    </LoginController>
   );
 }
