@@ -3,11 +3,8 @@ import { useCallback, useState } from "react";
 // Tipos compartidos para representar errores de API y sensores del sitio.
 import { ApiHookError } from "./useInterventions";
 import { SiteSensor } from "./useSites";
-
-// URL predeterminada de la API; puede reemplazarse al configurar el hook.
-const API_BASE_URL = "https://ulamonitors-uat-back.grye.org";
-// Tiempo máximo de espera de la petición, expresado en milisegundos.
-const REQUEST_TIMEOUT_MS = 10000;
+// Utilidades compartidas para resolver la URL base y el tiempo de espera.
+import { REQUEST_TIMEOUT_MS, resolveApiBaseUrl } from "../config/api";
 
 // Ubicaciones admitidas para un sensor.
 export type SensorPosition = "jaula" | "ponton";
@@ -31,8 +28,11 @@ interface UseSensorsOptions {
 // Proporciona el estado y las acciones para registrar sensores.
 export function useSensors({
   token,
-  apiBaseUrl = API_BASE_URL,
+  apiBaseUrl,
 }: UseSensorsOptions) {
+  // Resuelve la URL base desde las opciones o variables de entorno.
+  const baseUrl = resolveApiBaseUrl(apiBaseUrl);
+
   // Sensor devuelto por la API después de un registro correcto.
   const [createdSensor, setCreatedSensor] = useState<SiteSensor | null>(null);
   // Indica si hay una petición de registro en curso.
@@ -43,6 +43,19 @@ export function useSensors({
   // Comprueba los datos, envía el alta del sensor y actualiza el estado.
   const registerSensor = useCallback(
     async (input: CreateSensorInput): Promise<SiteSensor | null> => {
+      // Limpia errores anteriores antes de validar y enviar.
+      setError(null);
+
+      // Verifica que exista una URL base configurada antes de consultar la API.
+      if (!baseUrl) {
+        setError({
+          type: "unknown",
+          message:
+            "No está configurada la URL base de la API. Revisa tu variable de entorno.",
+        });
+        return null;
+      }
+
       // Sin credenciales no se puede realizar la petición autenticada.
       if (!token) {
         setError({ type: "unauthorized", message: "No hay token de sesión activo." });
@@ -84,8 +97,7 @@ export function useSensors({
         return null;
       }
 
-      // Limpia errores anteriores y marca el inicio del envío.
-      setError(null);
+      // Marca el inicio del envío tras pasar las validaciones.
       setIsSubmitting(true);
       // Permite cancelar la petición si excede el tiempo límite.
       const controller = new AbortController();
@@ -93,7 +105,7 @@ export function useSensors({
 
       try {
         // Envía los datos validados al endpoint de creación de sensores.
-        const response = await fetch(`${apiBaseUrl}/sensors`, {
+        const response = await fetch(`${baseUrl}/sensors`, {
           method: "POST",
           headers: {
             Authorization: `Bearer ${token}`,
@@ -162,8 +174,8 @@ export function useSensors({
         setIsSubmitting(false);
       }
     },
-    // Recrea la función solo si cambian la URL de API o el token.
-    [apiBaseUrl, token]
+    // Recrea la función solo si cambian la URL resuelta o el token.
+    [baseUrl, token]
   );
 
   // Permite a quien usa el hook borrar el error mostrado actualmente.

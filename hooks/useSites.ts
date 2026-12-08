@@ -1,10 +1,8 @@
 // Importa los hooks de React necesarios y el tipo compartido para representar errores de llamadas API.
 import { useCallback, useEffect, useState } from "react";
 import { ApiHookError } from "./useInterventions";
-
-// URL base predeterminada de la API y duración máxima permitida para cada petición.
-const API_BASE_URL = "https://ulamonitors-uat-back.grye.org";
-const REQUEST_TIMEOUT_MS = 10000;
+// Utilidades compartidas para resolver la URL base y el tiempo de espera de las peticiones.
+import { REQUEST_TIMEOUT_MS, resolveApiBaseUrl } from "../config/api";
 
 // Describe la estructura de un sensor asociado a un centro.
 export interface SiteSensor {
@@ -34,9 +32,12 @@ interface UseSitesOptions {
 // Hook principal encargado de cargar el listado de centros y el detalle de uno seleccionado.
 export function useSites({
   token,
-  apiBaseUrl = API_BASE_URL,
+  apiBaseUrl,
   autoFetch = true,
 }: UseSitesOptions) {
+  // Resuelve la URL base desde el parámetro opcional o variables de entorno.
+  const baseUrl = resolveApiBaseUrl(apiBaseUrl);
+
   // Mantiene el listado completo de centros devuelto por la API.
   const [sites, setSites] = useState<Site[]>([]);
   // Mantiene el centro cuyo detalle fue solicitado y permite limpiarlo o reemplazarlo externamente.
@@ -50,14 +51,24 @@ export function useSites({
 
   // Crea una función estable para solicitar todos los centros sin recrearla en cada render.
   const fetchSites = useCallback(async (): Promise<Site[]> => {
+    // Limpia errores anteriores y valida configuración y sesión.
+    setError(null);
+
+    if (!baseUrl) {
+      setError({
+        type: "unknown",
+        message:
+          "No está configurada la URL base de la API. Revisa tu variable de entorno.",
+      });
+      return [];
+    }
+
     // No se puede consultar la API si no existe una sesión con token.
     if (!token) {
       setError({ type: "unauthorized", message: "No hay token de sesión activo." });
       return [];
     }
 
-    // Limpia errores anteriores y activa el indicador de carga del listado.
-    setError(null);
     setIsLoading(true);
 
     // Permite cancelar la petición manualmente cuando vence el tiempo máximo configurado.
@@ -66,7 +77,7 @@ export function useSites({
 
     try {
       // Envía una petición GET a la ruta de centros usando el token Bearer.
-      const response = await fetch(`${apiBaseUrl}/sites`, {
+      const response = await fetch(`${baseUrl}/sites`, {
         method: "GET",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -122,19 +133,29 @@ export function useSites({
       clearTimeout(timeoutId);
       setIsLoading(false);
     }
-  }, [apiBaseUrl, token]);
+  }, [baseUrl, token]);
 
   // Crea una función estable para solicitar los datos completos de un centro por su identificador.
   const fetchSiteDetail = useCallback(
     async (siteId: string | number): Promise<Site | null> => {
+      // Limpia el error previo y valida configuración y sesión.
+      setError(null);
+
+      if (!baseUrl) {
+        setError({
+          type: "unknown",
+          message:
+            "No está configurada la URL base de la API. Revisa tu variable de entorno.",
+        });
+        return null;
+      }
+
       // Impide obtener detalles si no hay token activo.
       if (!token) {
         setError({ type: "unauthorized", message: "No hay token de sesión activo." });
         return null;
       }
 
-      // Limpia el error previo y activa el indicador de carga del detalle.
-      setError(null);
       setIsLoadingDetail(true);
 
       // Configura el AbortController y el timeout para esta petición específica.
@@ -143,7 +164,7 @@ export function useSites({
 
       try {
         // Solicita el centro concreto incorporando el id recibido en la ruta.
-        const response = await fetch(`${apiBaseUrl}/sites/${siteId}`, {
+        const response = await fetch(`${baseUrl}/sites/${siteId}`, {
           method: "GET",
           headers: {
             Authorization: `Bearer ${token}`,
@@ -192,8 +213,8 @@ export function useSites({
         setIsLoadingDetail(false);
       }
     },
-    // El callback se reconstruye únicamente si cambia la URL base o el token.
-    [apiBaseUrl, token]
+    // El callback se reconstruye únicamente si cambia la URL resuelta o el token.
+    [baseUrl, token]
   );
 
   // Efecto que realiza automáticamente la carga inicial cuando corresponde.
