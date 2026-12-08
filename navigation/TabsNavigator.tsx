@@ -5,6 +5,9 @@ import { InterventionsScreen } from "../screens/InterventionsScreen";
 import { SitesScreen } from "../screens/SitesScreen";
 import { ProfileScreen } from "../screens/ProfileScreen";
 
+//Componente que define la navegación por pestañas en la app
+//Se divide en 3 secciones siendo intervenciones, centros y perfil del técnico
+
 const Tab = createBottomTabNavigator<TechnicianTabParamList>();
 
 interface TechnicianTabsNavigatorProps {

@@ -5,7 +5,9 @@ interface ProfileScreenProps {
   token: string | null;
   onLogout: () => Promise<void> | void;
 }
-
+//Pantalla Base para la sección de Perfil del técnico
+//Contiene la lógica de la sección de Perfil que se mostrará en la pestaña correspondiente de la aplicación
+//Además contiene el botón para cerrar sesión, que llama a la función onLogout pasada como prop
 export function ProfileScreen({ token, onLogout }: ProfileScreenProps) {
   return (
     <SafeAreaView>

@@ -13,12 +13,14 @@ import {
 } from "./components/Login";
 import { TechnicianTabsNavigator } from "./navigation/TabsNavigator";
 
+//Componente que representa la pantalla de inicio de sesión
 function LoginScreen({ state }: { state: LoginRenderState }) {
   return (
     <SafeAreaView>
       <View>
         <Text>Iniciar sesión - Técnico en Terreno</Text>
 
+        //No permite modificar si es que se está validando el inicio de sesión
         <TextInput
           placeholder="Usuario"
           value={state.username}
@@ -28,6 +30,7 @@ function LoginScreen({ state }: { state: LoginRenderState }) {
           editable={!state.isLoading}
         />
 
+        //Tampoco permite modificar si es que se está validando el inicio de sesión
         <TextInput
           placeholder="Contraseña"
           value={state.password}
@@ -38,6 +41,7 @@ function LoginScreen({ state }: { state: LoginRenderState }) {
           editable={!state.isLoading}
         />
 
+        //si es que ocurre un error en el inicio de sesión, muestra el tipo de error y el mensaje correspondiente
         {state.error ? (
           <View>
             <Text>
@@ -56,6 +60,7 @@ function LoginScreen({ state }: { state: LoginRenderState }) {
   );
 }
 
+//Si se inicia la sesión, se muestra la navegación por pestañas, de lo contrario se muestra la pantalla de inicio de sesión
 export default function App() {
   return (
     <LoginController>

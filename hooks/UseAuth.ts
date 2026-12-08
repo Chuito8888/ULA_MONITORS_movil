@@ -1,20 +1,26 @@
 import { useCallback, useEffect, useState } from "react";
-//Este es el hhook que permite iniciar sesión en la app
+//Este es el hook que permite iniciar sesión en la app
 
+//Url de la API de ULA Monitors para autenticación (Probablemente se cambie su ubicación)
+//Tiempo de espera para la respuesta de la API (en milisegundos)
 const API_BASE_URL = "https://ulamonitors-uat-back.grye.org";
 const REQUEST_TIMEOUT_MS = 10000;
 
+//Tipos de datos que se esperan de la API
 export interface TokenResponse {
     access_token: string;
     token_type?: string;
     scope?: string;
 }
 
+//Tipos de errores que se pueden presentar durante la autenticación y estado http de la respuesta de la API
+//Pueden fallar las credenciales, el scope, la validación de datos, la red o el servidor. También puede haber errores desconocidos.
 export interface AuthError {
     type: "validation" | "credentials" | "scope" | "network" | "server" | "unknown";
     message: string;
     status?: number;
 }
+
 
 export interface TokenStorage {
     getItem: (key: string) => Promise<string | null>;
@@ -24,7 +30,7 @@ export interface TokenStorage {
 
 const TOKEN_STORAGE_KEY = "@ula_monitors_field_token";
 
-// Almacenamiento en memoria por defecto; pásale AsyncStorage o SecureStore en producción
+// Almacenamiento en memoria por defecto
 const memoryStorage: TokenStorage = (() => {
     const store = new Map<string, string>();
     return {
@@ -43,16 +49,21 @@ interface UseAuthOptions {
     requiredScope?: string;
 }
 
+//Manejo de la autenticación de usuario, incluyendo login, logout y manejo de errores
 export function useAuth(options: UseAuthOptions = {}) {
     const storage = options.storage ?? memoryStorage;
     const requiredScope = options.requiredScope ?? "field";
 
     const [token, setToken] = useState<string | null>(null);
     const [scope, setScope] = useState<string | null>(null);
+    //Inicia en true mientras se intenta recuperar un token guardado al abrir la app
     const [isRestoringSession, setIsRestoringSession] = useState<boolean>(true);
+    //Indica si hay una petición de login en proceso
     const [isLoading, setIsLoading] = useState<boolean>(false);
+    //Almacena el error de autenticación actual, si existe
     const [error, setError] = useState<AuthError | null>(null);
 
+    //Restaura la sesión del usuario al abrir la app, si hay un token guardado en el almacenamiento local
     useEffect(() => {
         let mounted = true;
         (async () => {
@@ -81,11 +92,13 @@ export function useAuth(options: UseAuthOptions = {}) {
 
     const login = useCallback(
         async (username: string, password: string): Promise<string | null> => {
+            //Primero limpia errores previos
             setError(null);
 
             const cleanUsername = username.trim();
             const cleanPassword = password;
 
+            //Error en caso de que los campos estén vacíos, se establece un error de validación y se retorna null
             if (!cleanUsername && !cleanPassword) {
                 setError({
                     type: "validation",
@@ -94,6 +107,7 @@ export function useAuth(options: UseAuthOptions = {}) {
                 return null;
             }
 
+            //Error en caso de que el campo de usuario esté vacío, se establece un error de validación y se retorna null
             if (!cleanUsername) {
                 setError({
                     type: "validation",
@@ -102,6 +116,7 @@ export function useAuth(options: UseAuthOptions = {}) {
                 return null;
             }
 
+            //Lo mismo pero en la contraseña, se establece un error de validación y se retorna null
             if (!cleanPassword) {
                 setError({
                     type: "validation",
@@ -110,11 +125,13 @@ export function useAuth(options: UseAuthOptions = {}) {
                 return null;
             }
 
+            //Inicia la petición de login, se establece isLoading en true y se crea un AbortController para manejar el timeout
             setIsLoading(true);
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
             try {
+                //Se prepara el body de la petición con los datos de usuario y contraseña
                 const body = new URLSearchParams({
                     username: cleanUsername,
                     password: cleanPassword,
@@ -136,10 +153,13 @@ export function useAuth(options: UseAuthOptions = {}) {
                     data = await response.json();
                 }
 
+                //Manejo de errores según el código de estado HTTP de la respuesta de la API
+                //estableciendo el error correspondiente y retornando null
                 if (!response.ok) {
                     const backendDetail =
                         typeof data?.detail === "string" ? data.detail : null;
 
+                    //Error 401 (Unauthorized) indica que las credenciales son inválidas
                     if (response.status === 401) {
                         setError({
                             type: "credentials",
@@ -149,6 +169,7 @@ export function useAuth(options: UseAuthOptions = {}) {
                         return null;
                     }
 
+                    //Error 403 (Forbidden) indica que el usuario no tiene permisos para acceder a la aplicación de técnico en terreno (scope inválido)
                     if (response.status === 403) {
                         setError({
                             type: "scope",
@@ -160,6 +181,7 @@ export function useAuth(options: UseAuthOptions = {}) {
                         return null;
                     }
 
+                    //Errores 400 (Bad Request) y 422 (Unprocessable Entity) indican que los datos enviados no son válidos
                     if (response.status === 400 || response.status === 422) {
                         setError({
                             type: "validation",
@@ -169,6 +191,7 @@ export function useAuth(options: UseAuthOptions = {}) {
                         return null;
                     }
 
+                    //Errores 500 (Internal Server Error) y superiores indican un fallo en el servidor de la API
                     if (response.status >= 500) {
                         setError({
                             type: "server",
@@ -179,6 +202,7 @@ export function useAuth(options: UseAuthOptions = {}) {
                         return null;
                     }
 
+                    // Cualquier otro error se considera desconocido
                     setError({
                         type: "unknown",
                         status: response.status,
@@ -189,6 +213,7 @@ export function useAuth(options: UseAuthOptions = {}) {
                     return null;
                 }
 
+                // Si la respuesta es exitosa, se valida que el token esté presente en la respuesta
                 if (!data?.access_token) {
                     setError({
                         type: "unknown",
@@ -214,6 +239,7 @@ export function useAuth(options: UseAuthOptions = {}) {
                 setToken(data.access_token);
                 return data.access_token;
             } catch (err: unknown) {
+                // Manejo de errores de red y timeout
                 if (err instanceof Error && err.name === "AbortError") {
                     setError({
                         type: "network",
@@ -223,6 +249,7 @@ export function useAuth(options: UseAuthOptions = {}) {
                     return null;
                 }
 
+                // Cualquier otro error de red se considera un fallo de conexión
                 setError({
                     type: "network",
                     message:
@@ -248,6 +275,7 @@ export function useAuth(options: UseAuthOptions = {}) {
         }
     }, [storage]);
 
+    // Retorna el estado de autenticación y las funciones de login, logout y manejo de errores
     return {
         token,
         scope,

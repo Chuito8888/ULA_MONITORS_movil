@@ -1,6 +1,9 @@
 import React, { useCallback, useState } from "react";
 import { AuthError, TokenStorage, useAuth } from "../hooks/useAuth";
+//Componente Login para el inicio de sesión
+//Requiere de useAuth.tsx para el manejo de la autenticación y almacenamiento del token
 
+//Define la interfaz LoginRenderState que describe el estado y las funciones que se pasan a los hijos del componente Login
 export interface LoginRenderState {
     username: string;
     password: string;
@@ -16,6 +19,7 @@ export interface LoginRenderState {
     logout: () => Promise<void>;
 }
 
+//Define la interfaz LoginControllerProps que describe las propiedades que recibe el componente Login
 interface LoginControllerProps {
     storage?: TokenStorage;
     requiredScope?: string;
@@ -23,6 +27,7 @@ interface LoginControllerProps {
     children: (state: LoginRenderState) => React.ReactNode;
 }
 
+//Componente LoginController que maneja el estado de autenticación y proporciona funciones para iniciar sesión, cerrar sesión y manejar errores
 export function LoginController({
     storage,
     requiredScope,
@@ -43,6 +48,7 @@ export function LoginController({
         clearError,
     } = useAuth({ storage, requiredScope });
 
+    //Funciones para manejar los cambios en el nombre de usuario y la contraseña, y limpiar errores si es necesario
     const handleSetUsername = useCallback(
         (value: string) => {
             if (error) clearError();
@@ -59,6 +65,7 @@ export function LoginController({
         [error, clearError]
     );
 
+    //Función para enviar el formulario de inicio de sesión, que llama a la función login y maneja el token recibido
     const submitLogin = useCallback(async () => {
         const receivedToken = await login(username, password);
         if (receivedToken && onSuccess) {
@@ -67,6 +74,7 @@ export function LoginController({
         return receivedToken;
     }, [login, username, password, onSuccess]);
 
+    // Renderiza los hijos del componente LoginController pasando el estado y las funciones necesarias para manejar la autenticación
     return (
         <>
             {children({
