@@ -1,0 +1,222 @@
+// Importa los hooks de React necesarios y el tipo compartido para representar errores de llamadas API.
+import { useCallback, useEffect, useState } from "react";
+import { ApiHookError } from "./useInterventions";
+
+// URL base predeterminada de la API y duración máxima permitida para cada petición.
+const API_BASE_URL = "https://ulamonitors-uat-back.grye.org";
+const REQUEST_TIMEOUT_MS = 10000;
+
+// Describe la estructura de un sensor asociado a un centro.
+export interface SiteSensor {
+  id: string | number;
+  name: string;
+  position?: "jaula" | "ponton" | string;
+  depth?: number;
+  oxygen_min?: number;
+  oxygen_max?: number;
+  status?: string;
+}
+
+// Describe la estructura básica de un centro y permite incluir sus sensores.
+export interface Site {
+  id: string | number;
+  name: string;
+  sensors?: SiteSensor[];
+}
+
+// Define las opciones que recibe el hook para autenticarse y controlar sus peticiones.
+interface UseSitesOptions {
+  token: string | null;
+  apiBaseUrl?: string;
+  autoFetch?: boolean;
+}
+
+// Hook principal encargado de cargar el listado de centros y el detalle de uno seleccionado.
+export function useSites({
+  token,
+  apiBaseUrl = API_BASE_URL,
+  autoFetch = true,
+}: UseSitesOptions) {
+  // Mantiene el listado completo de centros devuelto por la API.
+  const [sites, setSites] = useState<Site[]>([]);
+  // Mantiene el centro cuyo detalle fue solicitado y permite limpiarlo o reemplazarlo externamente.
+  const [selectedSite, setSelectedSite] = useState<Site | null>(null);
+  // Indica si está en curso la carga del listado de centros.
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  // Indica si está en curso la carga del detalle de un centro concreto.
+  const [isLoadingDetail, setIsLoadingDetail] = useState<boolean>(false);
+  // Conserva el último error de autenticación, permisos, servidor, red o respuesta desconocida.
+  const [error, setError] = useState<ApiHookError | null>(null);
+
+  // Crea una función estable para solicitar todos los centros sin recrearla en cada render.
+  const fetchSites = useCallback(async (): Promise<Site[]> => {
+    // No se puede consultar la API si no existe una sesión con token.
+    if (!token) {
+      setError({ type: "unauthorized", message: "No hay token de sesión activo." });
+      return [];
+    }
+
+    // Limpia errores anteriores y activa el indicador de carga del listado.
+    setError(null);
+    setIsLoading(true);
+
+    // Permite cancelar la petición manualmente cuando vence el tiempo máximo configurado.
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+    try {
+      // Envía una petición GET a la ruta de centros usando el token Bearer.
+      const response = await fetch(`${apiBaseUrl}/sites`, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+        },
+        signal: controller.signal,
+      });
+
+      // Intenta interpretar el cuerpo como JSON; si no es válido, usa null.
+      const data = await response.json().catch(() => null);
+
+      // Responde con un error específico según el código HTTP recibido.
+      if (!response.ok) {
+        const msg = typeof data?.detail === "string" ? data.detail : null;
+        if (response.status === 401) {
+          setError({ type: "unauthorized", status: 401, message: msg ?? "Token inválido." });
+        } else if (response.status === 403) {
+          setError({ type: "forbidden", status: 403, message: msg ?? "Sin permisos." });
+        } else if (response.status >= 500) {
+          setError({ type: "server", status: response.status, message: "Error del servidor." });
+        } else {
+          setError({
+            type: "unknown",
+            status: response.status,
+            message: msg ?? `Error al cargar centros (${response.status}).`,
+          });
+        }
+        return [];
+      }
+
+      // Normaliza la respuesta aceptando un arreglo directo o una propiedad items.
+      const list: Site[] = Array.isArray(data)
+        ? data
+        : Array.isArray(data?.items)
+        ? data.items
+        : [];
+
+      // Guarda el listado normalizado y lo devuelve a quien llamó a la función.
+      setSites(list);
+      return list;
+    } catch (err: unknown) {
+      // Diferencia una cancelación por timeout de un fallo general de red.
+      const isAbort = err instanceof Error && err.name === "AbortError";
+      setError({
+        type: "network",
+        message: isAbort
+          ? "Tiempo de espera agotado al obtener centros."
+          : "Error de red al obtener centros.",
+      });
+      return [];
+    } finally {
+      // Cancela el temporizador pendiente y finaliza el estado de carga.
+      clearTimeout(timeoutId);
+      setIsLoading(false);
+    }
+  }, [apiBaseUrl, token]);
+
+  // Crea una función estable para solicitar los datos completos de un centro por su identificador.
+  const fetchSiteDetail = useCallback(
+    async (siteId: string | number): Promise<Site | null> => {
+      // Impide obtener detalles si no hay token activo.
+      if (!token) {
+        setError({ type: "unauthorized", message: "No hay token de sesión activo." });
+        return null;
+      }
+
+      // Limpia el error previo y activa el indicador de carga del detalle.
+      setError(null);
+      setIsLoadingDetail(true);
+
+      // Configura el AbortController y el timeout para esta petición específica.
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+      try {
+        // Solicita el centro concreto incorporando el id recibido en la ruta.
+        const response = await fetch(`${apiBaseUrl}/sites/${siteId}`, {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/json",
+          },
+          signal: controller.signal,
+        });
+
+        // Convierte la respuesta a JSON o devuelve null si no puede hacerlo.
+        const data = await response.json().catch(() => null);
+
+        // Clasifica las respuestas HTTP fallidas de detalle.
+        if (!response.ok) {
+          const msg = typeof data?.detail === "string" ? data.detail : null;
+          if (response.status === 404) {
+            setError({ type: "not_found", status: 404, message: msg ?? "Centro no encontrado." });
+          } else if (response.status === 401) {
+            setError({ type: "unauthorized", status: 401, message: msg ?? "Token inválido." });
+          } else {
+            setError({
+              type: "unknown",
+              status: response.status,
+              message: msg ?? `Error al cargar detalle del centro (${response.status}).`,
+            });
+          }
+          return null;
+        }
+
+        // Guarda el objeto recibido como centro seleccionado y lo devuelve.
+        const siteDetail: Site = data;
+        setSelectedSite(siteDetail);
+        return siteDetail;
+      } catch (err: unknown) {
+        // Reporta timeout o fallo de conectividad para la carga de detalle.
+        const isAbort = err instanceof Error && err.name === "AbortError";
+        setError({
+          type: "network",
+          message: isAbort
+            ? "Tiempo de espera agotado al cargar detalle del centro."
+            : "Error de red al cargar detalle del centro.",
+        });
+        return null;
+      } finally {
+        // Libera el temporizador y desactiva el indicador de carga del detalle.
+        clearTimeout(timeoutId);
+        setIsLoadingDetail(false);
+      }
+    },
+    // El callback se reconstruye únicamente si cambia la URL base o el token.
+    [apiBaseUrl, token]
+  );
+
+  // Efecto que realiza automáticamente la carga inicial cuando corresponde.
+  useEffect(() => {
+    // Solo consulta automáticamente si está habilitado y existe token disponible.
+    if (autoFetch && token) {
+      fetchSites();
+    }
+  }, [autoFetch, token, fetchSites]);
+
+  // Expone una función estable para que los componentes puedan limpiar el error actual.
+  const clearError = useCallback(() => setError(null), []);
+
+  // Devuelve estados y funciones que el componente consumidor puede utilizar.
+  return {
+    sites,
+    selectedSite,
+    setSelectedSite,
+    isLoading,
+    isLoadingDetail,
+    error,
+    fetchSites,
+    fetchSiteDetail,
+    clearError,
+  };
+}

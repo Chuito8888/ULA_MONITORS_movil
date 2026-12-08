@@ -1,17 +1,10 @@
 import React from "react";
-import {
-  Button,
-  SafeAreaView,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Button, TextInput } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
-import {
-  LoginController,
-  LoginRenderState,
-} from "./components/Login";
+import { LoginController, LoginRenderState } from "./components/Login";
 import { TechnicianTabsNavigator } from "./navigation/TabsNavigator";
+import { Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 //Componente que representa la pantalla de inicio de sesión
 function LoginScreen({ state }: { state: LoginRenderState }) {

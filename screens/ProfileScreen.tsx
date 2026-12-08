@@ -1,6 +1,6 @@
 import React from "react";
-import { Button, SafeAreaView, Text, View } from "react-native";
-
+import { Button, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 interface ProfileScreenProps {
   token: string | null;
   onLogout: () => Promise<void> | void;
