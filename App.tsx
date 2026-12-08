@@ -6,32 +6,14 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { NavigationContainer } from "@react-navigation/native";
 import {
   LoginController,
   LoginRenderState,
 } from "./components/Login";
+import { TechnicianTabsNavigator } from "./navigation/TabsNavigator";
 
 function LoginScreen({ state }: { state: LoginRenderState }) {
-  if (state.isRestoringSession) {
-    return (
-      <SafeAreaView>
-        <Text>Restaurando sesión...</Text>
-      </SafeAreaView>
-    );
-  }
-
-  if (state.isAuthenticated) {
-    return (
-      <SafeAreaView>
-        <View>
-          <Text>Sesión iniciada correctamente.</Text>
-          <Text selectable>Token: {state.token}</Text>
-          <Button title="Cerrar sesión" onPress={state.logout} />
-        </View>
-      </SafeAreaView>
-    );
-  }
-
   return (
     <SafeAreaView>
       <View>
@@ -58,7 +40,9 @@ function LoginScreen({ state }: { state: LoginRenderState }) {
 
         {state.error ? (
           <View>
-            <Text>Error ({state.error.type}): {state.error.message}</Text>
+            <Text>
+              Error ({state.error.type}): {state.error.message}
+            </Text>
           </View>
         ) : null}
 
@@ -74,12 +58,29 @@ function LoginScreen({ state }: { state: LoginRenderState }) {
 
 export default function App() {
   return (
-    <LoginController
-      onSuccess={(token) => {
-        console.log("Login OK, token recibido:", token);
+    <LoginController>
+      {(state) => {
+        if (state.isRestoringSession) {
+          return (
+            <SafeAreaView>
+              <Text>Restaurando sesión...</Text>
+            </SafeAreaView>
+          );
+        }
+
+        if (state.isAuthenticated) {
+          return (
+            <NavigationContainer>
+              <TechnicianTabsNavigator
+                token={state.token}
+                onLogout={state.logout}
+              />
+            </NavigationContainer>
+          );
+        }
+
+        return <LoginScreen state={state} />;
       }}
-    >
-      {(state) => <LoginScreen state={state} />}
     </LoginController>
   );
 }
