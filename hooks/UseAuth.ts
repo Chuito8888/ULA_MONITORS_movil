@@ -46,6 +46,61 @@ interface UseAuthOptions {
   requiredScope?: string;
 }
 
+// Traduce o normaliza mensajes de error en inglés del backend al español
+function traducirMensajeBackend(
+  detail: string | null,
+  fallbackEs: string
+): string {
+  if (!detail) {
+    return fallbackEs;
+  }
+
+  const limpio = detail.trim();
+  const minusculas = limpio.toLowerCase();
+
+  if (
+    minusculas.includes("incorrect username or password") ||
+    minusculas.includes("invalid credentials") ||
+    minusculas.includes("could not validate credentials") ||
+    minusculas.includes("invalid username or password")
+  ) {
+    return "Usuario o contraseña inválidos.";
+  }
+
+  if (
+    minusculas.includes("not enough permissions") ||
+    minusculas.includes("permission denied") ||
+    minusculas.includes("forbidden") ||
+    minusculas.includes("scope")
+  ) {
+    return "Tus credenciales no tienen permisos de técnico en terreno (scope inválido).";
+  }
+
+  if (
+    minusculas.includes("inactive user") ||
+    minusculas.includes("user is inactive") ||
+    minusculas.includes("disabled")
+  ) {
+    return "Tu cuenta está desactivada o inactiva.";
+  }
+
+  if (
+    minusculas.includes("field required") ||
+    minusculas.includes("value is not a valid") ||
+    minusculas.includes("validation error")
+  ) {
+    return "Datos de inicio de sesión inválidos.";
+  }
+
+  // Si el mensaje parece estar en inglés, usa el mensaje en español por defecto
+  const pareceIngles =
+    /\b(invalid|incorrect|unauthorized|forbidden|permission|credentials|username|password|token|expired|required|field|error|not found|inactive|disabled)\b/i.test(
+      limpio
+    );
+
+  return pareceIngles ? fallbackEs : limpio;
+}
+
 // Manejo de la autenticación de usuario, incluyendo login, logout y manejo de errores
 export function useAuth(options: UseAuthOptions = {}) {
   const storage = options.storage ?? memoryStorage;
@@ -171,7 +226,10 @@ export function useAuth(options: UseAuthOptions = {}) {
             setError({
               type: "credentials",
               status: 401,
-              message: backendDetail ?? "Usuario o contraseña inválidos.",
+              message: traducirMensajeBackend(
+                backendDetail,
+                "Usuario o contraseña inválidos."
+              ),
             });
             return null;
           }
@@ -181,9 +239,10 @@ export function useAuth(options: UseAuthOptions = {}) {
             setError({
               type: "scope",
               status: 403,
-              message:
-                backendDetail ??
-                "Tus credenciales no tienen permisos de técnico en terreno (scope inválido).",
+              message: traducirMensajeBackend(
+                backendDetail,
+                "Tus credenciales no tienen permisos de técnico en terreno (scope inválido)."
+              ),
             });
             return null;
           }
@@ -193,7 +252,10 @@ export function useAuth(options: UseAuthOptions = {}) {
             setError({
               type: "validation",
               status: response.status,
-              message: backendDetail ?? "Datos de inicio de sesión inválidos.",
+              message: traducirMensajeBackend(
+                backendDetail,
+                "Datos de inicio de sesión inválidos."
+              ),
             });
             return null;
           }
@@ -213,9 +275,10 @@ export function useAuth(options: UseAuthOptions = {}) {
           setError({
             type: "unknown",
             status: response.status,
-            message:
-              backendDetail ??
-              `Error inesperado al autenticar (código ${response.status}).`,
+            message: traducirMensajeBackend(
+              backendDetail,
+              `Error inesperado al autenticar (código ${response.status}).`
+            ),
           });
           return null;
         }
