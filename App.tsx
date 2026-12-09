@@ -119,9 +119,6 @@ function LoginScreen({ state }: { state: LoginRenderState }) {
             <Text className="mt-5 text-4xl font-bold tracking-wide text-brand-gray">
               ULA MONITOR
             </Text>
-            <Text className="mt-1 text-center text-base text-brand-light">
-              Técnico en terreno · centros de cultivo
-            </Text>
           </View>
 
           {/* Formulario */}
@@ -131,9 +128,6 @@ function LoginScreen({ state }: { state: LoginRenderState }) {
               accessibilityRole="header"
             >
               INICIAR SESIÓN
-            </Text>
-            <Text className="mt-1 text-sm text-brand-light">
-              Ingresa tus credenciales de técnico para continuar
             </Text>
           </View>
 
