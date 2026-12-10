@@ -4,6 +4,7 @@ import { TechnicianTabParamList } from "../types/navigation";
 import { InterventionsScreen } from "../screens/InterventionsScreen";
 import { SitesScreen } from "../screens/SitesScreen";
 import { ProfileScreen } from "../screens/ProfileScreen";
+import { JornadaProvider } from "../context/JornadaContext";
 
 //Componente que define la navegación por pestañas en la app
 //Se divide en 3 secciones siendo intervenciones, centros y perfil del técnico
@@ -19,24 +20,28 @@ export function TechnicianTabsNavigator({
   token,
   onLogout,
 }: TechnicianTabsNavigatorProps) {
+  // JornadaProvider envuelve las pestañas para que el perfil se entere de lo que pasa en las otras pantallas
   return (
-    <Tab.Navigator initialRouteName="Interventions">
-      <Tab.Screen
-        name="Interventions"
-        component={InterventionsScreen}
-        options={{ title: "Intervenciones" }}
-      />
-      <Tab.Screen
-        name="Sites"
-        component={SitesScreen}
-        options={{ title: "Centros" }}
-      />
-      <Tab.Screen
-        name="Profile"
-        options={{ title: "Perfil" }}
-      >
-        {() => <ProfileScreen token={token} onLogout={onLogout} />}
-      </Tab.Screen>
-    </Tab.Navigator>
+    <JornadaProvider token={token} onNoAutorizado={onLogout}>
+      <Tab.Navigator initialRouteName="Interventions">
+        <Tab.Screen
+          name="Interventions"
+          component={InterventionsScreen}
+          options={{ title: "Intervenciones" }}
+        />
+        <Tab.Screen
+          name="Sites"
+          component={SitesScreen}
+          options={{ title: "Centros" }}
+        />
+        <Tab.Screen
+          name="Profile"
+          // El perfil dibuja su propio encabezado
+          options={{ title: "Perfil", headerShown: false }}
+        >
+          {() => <ProfileScreen onLogout={onLogout} />}
+        </Tab.Screen>
+      </Tab.Navigator>
+    </JornadaProvider>
   );
 }
