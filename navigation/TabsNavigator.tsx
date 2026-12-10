@@ -32,7 +32,8 @@ export function TechnicianTabsNavigator({
         <Tab.Screen
           name="Sites"
           component={SitesScreen}
-          options={{ title: "Centros" }}
+          // Centros dibuja su propio encabezado
+          options={{ title: "Centros", headerShown: false }}
         />
         <Tab.Screen
           name="Profile"
