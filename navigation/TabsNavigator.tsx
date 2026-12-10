@@ -5,9 +5,6 @@ import { InterventionsScreen } from "../screens/InterventionsScreen";
 import { SitesScreen } from "../screens/SitesScreen";
 import { ProfileScreen } from "../screens/ProfileScreen";
 
-//Componente que define la navegación por pestañas en la app
-//Se divide en 3 secciones siendo intervenciones, centros y perfil del técnico
-
 const Tab = createBottomTabNavigator<TechnicianTabParamList>();
 
 interface TechnicianTabsNavigatorProps {
@@ -23,18 +20,16 @@ export function TechnicianTabsNavigator({
     <Tab.Navigator initialRouteName="Interventions">
       <Tab.Screen
         name="Interventions"
-        component={InterventionsScreen}
-        options={{ title: "Intervenciones" }}
-      />
+        options={{ title: "Intervenciones", headerShown: false }}
+      >
+        {() => <InterventionsScreen token={token} />}
+      </Tab.Screen>
       <Tab.Screen
         name="Sites"
         component={SitesScreen}
         options={{ title: "Centros" }}
       />
-      <Tab.Screen
-        name="Profile"
-        options={{ title: "Perfil" }}
-      >
+      <Tab.Screen name="Profile" options={{ title: "Perfil" }}>
         {() => <ProfileScreen token={token} onLogout={onLogout} />}
       </Tab.Screen>
     </Tab.Navigator>
