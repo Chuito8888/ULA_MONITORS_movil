@@ -1,4 +1,5 @@
 // screens/InterventionsScreen.tsx
+import { colores, sombraSuave } from '../utils/colores';
 import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -210,14 +211,13 @@ export function InterventionsScreen({ token }: InterventionsScreenProps) {
     }`;
 
   return (
-    <SafeAreaView className="flex-1 bg-[#eef6f0]" edges={["top"]} style={{ backgroundColor: "#baf5e7" }}>
+    <SafeAreaView className="flex-1 bg-[#eef6f0]" edges={["top"]} style={{ backgroundColor: colores.fondo }}>
       {/* Cabecera con filtros superiores */}
       <View className="rounded-b-[20px] bg-[#094a48] px-4 pb-3.5 pt-3" style={{
         backgroundColor: "#094a48", borderBottomLeftRadius: 20,
         borderBottomRightRadius: 20,
       }}>
         <Text className="text-2xl font-extrabold text-white">Pendientes</Text>
-        <Text className="mt-0.5 text-[13px] text-green-100">{subtitle}</Text>
 
         {/* Barra superior de filtros */}
         <View className="mt-5 flex-row gap-2" style={{
