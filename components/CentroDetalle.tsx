@@ -178,7 +178,6 @@ export function CentroDetalle({
         {/* Trabajo pendiente en este centro */}
         <Titulo
           texto={`Pendientes aquí (${pendientes.length})`}
-          detalle={pendientes.length > 0 ? 'De la más antigua a la más reciente' : null}
         />
         {pendientes.length === 0 ? (
           <View className="flex-row items-center rounded-2xl bg-white p-4" style={sombraSuave}>
@@ -229,7 +228,6 @@ export function CentroDetalle({
         {/* Sensores del centro */}
         <Titulo
           texto={`Sensores (${sensores.length})`}
-          detalle={sensores.length > 0 ? 'Del más crítico al que funciona bien' : null}
         />
         {sensores.length === 0 ? (
           <View className="flex-row items-center rounded-2xl bg-white p-4" style={sombraSuave}>

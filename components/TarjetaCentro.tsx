@@ -96,7 +96,6 @@ export function TarjetaCentro({ resumen, onPress }: TarjetaCentroProps) {
       <View className="mt-3 flex-row items-center justify-between border-t border-green-50 pt-2.5">
         <Text className="text-xs text-gray-500">{centro.code ? `Código ${centro.code}` : ''}</Text>
         <View className="flex-row items-center">
-          <Text className="mr-0.5 text-xs font-semibold text-green-700">Ver detalle</Text>
           <Ionicons name="chevron-forward" size={14} color="#073819" />
         </View>
       </View>

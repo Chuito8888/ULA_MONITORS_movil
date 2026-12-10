@@ -82,12 +82,6 @@ export function SitesScreen() {
   }
 
   const conAlertas = resumen.filter((r) => r.centro.active && r.problemas > 0).length;
-  const subtitulo = cargando
-    ? 'Cargando centros…'
-    : `${plural(resumen.length, 'centro')} · ${conAlertas} con alertas` +
-      (actualizado
-        ? ` · actualizado ${haceCuanto(actualizado, Math.max(ahora, actualizado.getTime()))}`
-        : '');
 
   let vacio: React.ReactElement;
   if (cargando) {
@@ -135,15 +129,15 @@ export function SitesScreen() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: colores.fondo }}>
-      <Encabezado titulo="Centros" subtitulo={subtitulo}>
+      <Encabezado titulo="Centros">
         {/* Buscador por nombre o zona */}
-        <View className="h-11 flex-row items-center rounded-full bg-white/15 px-4">
-          <Ionicons name="search" size={18} color="#dcfce7" />
+        <View className="h-11 flex-row items-center rounded-full bg-white/25 px-4">
+          <Ionicons name="search" size={18} color="#f3f6f4" />
           <TextInput
             value={busqueda}
             onChangeText={setBusqueda}
             placeholder="Buscar centro o zona"
-            placeholderTextColor="rgba(220, 252, 231, 0.7)"
+            placeholderTextColor="rgba(235, 245, 238, 1)"
             returnKeyType="search"
             autoCorrect={false}
             className="ml-2 h-11 flex-1 text-base text-white"
@@ -168,7 +162,6 @@ export function SitesScreen() {
         ListHeaderComponent={
           !cargando && !error && visibles.length > 0 ? (
             <Text className="mb-2 text-xs font-medium text-gray-600">
-              Ordenados de más a menos intervenciones pendientes
             </Text>
           ) : undefined
         }
