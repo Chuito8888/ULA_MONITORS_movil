@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import React from 'react';
 import { Text, View } from 'react-native';
 import type { IntervencionAbierta } from '../hooks/useCentros';
+import { HISTORIAL_HORAS, useHistorialSensor } from '../hooks/useHistorialSensor';
 import { colores } from '../utils/colores';
 import {
   desdeFechaApi,
@@ -13,6 +14,7 @@ import {
 import { infoEstado, POSICIONES, type Sensor, sinLecturas } from '../utils/sensores';
 import { BarraRango } from './BarraRango';
 import { ChipEstado } from './ChipEstado';
+import { GraficoOxigeno } from './GraficoOxigeno';
 
 // Detalle de un sensor, dentro de un bottom sheet (se abre al tocar un sensor en el detalle del centro)
 
@@ -47,6 +49,7 @@ export function HojaSensor({ sensor, pendientes, ahora }: HojaSensorProps) {
   const esperando = sinLecturas(sensor);
   const color = esperando ? '#86efac' : infoEstado(sensor.status).color;
   const lectura = sensor.last_reading;
+  const historial = useHistorialSensor(sensor.id);
 
   return (
     <View className="px-2 pb-2">
@@ -86,6 +89,21 @@ export function HojaSensor({ sensor, pendientes, ahora }: HojaSensorProps) {
           max={sensor.oxygen_max}
           valor={lectura?.value}
           color={color}
+        />
+      </View>
+
+      {/* Historial de las últimas 24 horas (GET /measurements) */}
+      <View className="mt-4 rounded-xl border border-green-100 bg-white p-3">
+        <Text className="mb-2 text-sm font-bold text-[#052e16]">
+          Oxígeno en las últimas {HISTORIAL_HORAS} horas
+        </Text>
+        <GraficoOxigeno
+          mediciones={historial.mediciones}
+          min={sensor.oxygen_min}
+          max={sensor.oxygen_max}
+          ahora={ahora}
+          cargando={historial.cargando}
+          error={historial.error}
         />
       </View>
 

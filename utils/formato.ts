@@ -19,6 +19,14 @@ export function desdeFechaApi(texto: string): Date {
   return new Date(anio, mes - 1, d, hh, mm, ss || 0);
 }
 
+// Date de JS -> texto como lo usa la API ("2026-11-19T09:40:00"), en hora local
+export function aFechaApi(fecha: Date): string {
+  return (
+    `${fecha.getFullYear()}-${dosDigitos(fecha.getMonth() + 1)}-${dosDigitos(fecha.getDate())}` +
+    `T${dosDigitos(fecha.getHours())}:${dosDigitos(fecha.getMinutes())}:${dosDigitos(fecha.getSeconds())}`
+  );
+}
+
 // Date de JS -> "09:40"
 export function formatearHora(fecha: Date | null): string {
   if (!fecha) return '';
