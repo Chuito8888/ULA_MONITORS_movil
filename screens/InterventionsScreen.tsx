@@ -34,18 +34,21 @@ const SORT_OPTIONS: {
       value: "oldest",
       title: "Más antiguas primero",
       shortLabel: "Más antiguas",
+      detail: "",
       icon: "hourglass-outline",
     },
     {
       value: "newest",
       title: "Más recientes primero",
       shortLabel: "Más recientes",
+      detail: "",
       icon: "time-outline",
     },
     {
       value: "site",
       title: "Por centro",
       shortLabel: "Por centro",
+      detail: "",
       icon: "location-outline",
     },
   ];
