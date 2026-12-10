@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { AuthError, TokenStorage, useAuth } from "../hooks/useAuth";
+import { AuthError, TokenStorage, useAuth } from "../hooks/UseAuth";
 //Componente Login para el inicio de sesión
 //Requiere de useAuth.tsx para el manejo de la autenticación y almacenamiento del token
 
