@@ -1,10 +1,19 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import React, { useEffect, useMemo, useState } from 'react';
-import { BackHandler, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import {
+  Alert,
+  BackHandler,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ResumenCentro } from '../hooks/useCentros';
 import { colores, sombraSuave } from '../utils/colores';
-import { desdeFechaApi, haceCuanto, plural } from '../utils/formato';
+import { desdeFechaApi, formatearNumero, haceCuanto, plural } from '../utils/formato';
+import { abrirEnMapas } from '../utils/mapas';
 import { contarEstados, type Sensor } from '../utils/sensores';
 import { BottomSheet } from './BottomSheet';
 import { FilaSensor } from './FilaSensor';
@@ -143,6 +152,27 @@ export function CentroDetalle({
             <Contador valor={sinDatos} etiqueta="Sin transmitir" color={colores.coral} />
             <Contador valor={ok} etiqueta="Funcionando" color={colores.verde} />
           </View>
+
+          {/* Cómo llegar: abre la app de mapas con las coordenadas del centro */}
+          {typeof centro.latitude === 'number' && typeof centro.longitude === 'number' ? (
+            <Pressable
+              onPress={() => {
+                if (typeof centro.latitude === 'number' && typeof centro.longitude === 'number') {
+                  abrirEnMapas(centro.latitude, centro.longitude, centro.name).catch(() => {
+                    Alert.alert('No se pudo abrir el mapa', 'Revisa que tengas una app de mapas.');
+                  });
+                }
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Abrir ${centro.name} en mapas`}
+              className="mt-3 h-11 flex-row items-center justify-center rounded-xl bg-green-700 active:bg-green-800">
+              <Ionicons name="navigate-outline" size={18} color="#ffffff" />
+              <Text className="ml-2 font-bold text-white">Cómo llegar</Text>
+              <Text className="ml-2 text-xs text-green-100">
+                {formatearNumero(centro.latitude, 4)}, {formatearNumero(centro.longitude, 4)}
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
 
         {/* Trabajo pendiente en este centro */}
