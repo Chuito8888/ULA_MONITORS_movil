@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { REQUEST_TIMEOUT_MS, resolveApiBaseUrl } from "../config/api";
+import { emitirJornada } from "../utils/eventosJornada";
 
 // Hook para manejar la lógica de las intervenciones abiertas y el cierre de intervenciones
 
@@ -276,6 +277,8 @@ export function useInterventions({
         setInterventions((prev) =>
           prev.filter((item) => String(item.id) !== String(interventionId))
         );
+        // Avisa al perfil para que "Mi jornada" se actualice al instante
+        emitirJornada("intervencionCerrada", { id: interventionId });
         return true;
       } catch (err: unknown) {
         // Diferencia un timeout de otro tipo de error de red

@@ -5,6 +5,8 @@ import { ApiHookError } from "./useInterventions";
 import { SiteSensor } from "./useSites";
 // Utilidades compartidas para resolver la URL base y el tiempo de espera.
 import { REQUEST_TIMEOUT_MS, resolveApiBaseUrl } from "../config/api";
+// Aviso al perfil cuando se registra un sensor.
+import { emitirJornada } from "../utils/eventosJornada";
 
 // Ubicaciones admitidas para un sensor.
 export type SensorPosition = "jaula" | "ponton";
@@ -157,6 +159,8 @@ export function useSensors({
 
         // Guarda y devuelve el sensor creado cuando la API responde correctamente.
         setCreatedSensor(data);
+        // Avisa al perfil para que "Mi jornada" sume el sensor al instante
+        emitirJornada("sensorRegistrado", data);
         return data;
       } catch (err: unknown) {
         // Diferencia el vencimiento del tiempo límite de otros errores de red.
