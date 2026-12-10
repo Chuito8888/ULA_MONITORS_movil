@@ -207,7 +207,7 @@ export function InterventionsScreen({ token }: InterventionsScreenProps) {
     }`;
 
   return (
-    <SafeAreaView className="flex-1 bg-[#eef6f0]" edges={["top"]} style={{backgroundColor: "#baf5e7"}}>
+    <SafeAreaView className="flex-1 bg-[#eef6f0]" edges={["top"]} style={{ backgroundColor: "#baf5e7" }}>
       {/* Cabecera con filtros superiores */}
       <View className="rounded-b-[20px] bg-[#094a48] px-4 pb-3.5 pt-3" style={{
         backgroundColor: "#094a48", borderBottomLeftRadius: 20,
@@ -296,7 +296,12 @@ export function InterventionsScreen({ token }: InterventionsScreenProps) {
                 clearError();
                 setSelectedIntervention(item);
               }}
-              className="mb-3 rounded-2xl border border-green-100 border-l-4 border-l-[#076c67] bg-white p-4" style={{
+              className="mb-3 rounded-2xl border border-green-100 border-l-4 border-l-[#076c67] bg-white p-4" 
+              style={{
+                marginBottom: 12,
+                padding: 16,
+                backgroundColor: "#ffffff",
+                borderRadius: 16,
                 borderWidth: 0,
                 borderLeftWidth: 4,
                 borderLeftColor: "#10685b",
@@ -307,7 +312,11 @@ export function InterventionsScreen({ token }: InterventionsScreenProps) {
                 elevation: 2,
               }}
             >
-              <View className="flex-row items-center justify-between">
+              <View className="flex-row items-center justify-between" style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}>
                 <View className="flex-row items-center">
                   <Text className="text-xs font-extrabold uppercase text-green-700">
                     #{item.id}
@@ -319,9 +328,11 @@ export function InterventionsScreen({ token }: InterventionsScreenProps) {
                   ) : null}
                 </View>
 
-                <View className="rounded-full bg-[#17a892] px-2.5 py-0.5" style= {{borderRadius: 999, // Usa 999 para cápsula completa, o 8 / 10 si lo prefieres más rectangular con esquinas redondeadas
-    backgroundColor: "#f6fec3"}}>
-                  <Text className="text-[11px] font-bold text-[#e8f3f0]" style={{color: "#033d29"}}>
+                <View className="rounded-full bg-[#17a892] px-2.5 py-0.5" style={{
+                  borderRadius: 999, // Usa 999 para cápsula completa, o 8 / 10 si lo prefieres más rectangular con esquinas redondeadas
+                  backgroundColor: "#f6fec3"
+                }}>
+                  <Text className="text-[11px] font-bold text-[#e8f3f0]" style={{ color: "#033d29" }}>
                     Abierta
                   </Text>
                 </View>
