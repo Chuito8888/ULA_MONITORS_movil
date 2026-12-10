@@ -22,9 +22,11 @@ export interface Intervention {
   status?: string;
   opened_by?: string;
   opened_at?: string;
+  created_at?: string;
   closed_by?: string | null;
   closed_at?: string | null;
   outcome?: InterventionOutcome | null;
+  outcome_notes?: string | null;
   notes?: string | null;
 }
 
@@ -154,6 +156,7 @@ export function useInterventions({
 
         // Intenta leer la respuesta JSON sin detener el flujo si no es JSON válido
         const data = await response.json().catch(() => null);
+        console.log("STATUS:", response.status, "DATA:", JSON.stringify(data));
 
         // Convierte las respuestas HTTP con error en un error conocido del hook
         if (!response.ok) {
@@ -165,9 +168,11 @@ export function useInterventions({
         // Extrae el arreglo de intervenciones según el formato devuelto por la API
         const list: Intervention[] = Array.isArray(data)
           ? data
-          : Array.isArray(data?.items)
-          ? data.items
-          : [];
+          : Array.isArray(data?.data)
+            ? data.data
+            : Array.isArray(data?.items)
+              ? data.items
+              : [];
 
         // Respaldo de filtro en cliente si el backend ignora el parámetro site_id
         const filtered =

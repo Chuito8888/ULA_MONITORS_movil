@@ -9,9 +9,6 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { colores } from "../utils/colores";
 import type { NombreIcono } from "../utils/formato";
 
-//Componente que define la navegación por pestañas en la app
-//Se divide en 3 secciones siendo intervenciones, centros y perfil del técnico
-
 const Tab = createBottomTabNavigator<TechnicianTabParamList>();
 
 // Ícono de cada pestaña: [activa, inactiva]
@@ -55,9 +52,10 @@ export function TechnicianTabsNavigator({
       >
         <Tab.Screen
           name="Interventions"
-          component={InterventionsScreen}
-          options={{ title: "Intervenciones" }}
-        />
+          options={{ title: "Intervenciones", headerShown: false }}
+        >
+          {() => <InterventionsScreen token={token} />}
+        </Tab.Screen>
         <Tab.Screen
           name="Sites"
           component={SitesScreen}
