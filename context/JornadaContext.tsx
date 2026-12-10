@@ -7,7 +7,8 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { REQUEST_TIMEOUT_MS, resolveApiBaseUrl } from '../config/api';
+import { resolveApiBaseUrl } from '../config/api';
+import { ErrorApi, type ListaApi, pedir, pedirTodas } from '../utils/apiCliente';
 import { suscribirJornada } from '../utils/eventosJornada';
 import { desdeFechaApi } from '../utils/formato';
 import { leerToken } from '../utils/jwt';
@@ -21,9 +22,6 @@ import { leerToken } from '../utils/jwt';
 
 // Lo ocurrido en las últimas 12 horas cuenta como "la jornada" del técnico
 export const JORNADA_MS = 12 * 60 * 60 * 1000;
-// La API acepta como máximo 100 elementos por página
-const POR_PAGINA = 100;
-const MAX_PAGINAS = 50;
 
 type Id = string | number;
 
@@ -59,67 +57,6 @@ interface Sensor {
   sensor_name: string;
 }
 
-// Formato de los listados de la API: { data: [...], meta: { totalCount, page, pageSize } }
-interface ListaApi<T> {
-  data?: T[];
-  meta?: { totalCount?: number };
-}
-
-class ErrorApi extends Error {
-  status: number;
-  constructor(status: number, mensaje: string) {
-    super(mensaje);
-    this.status = status;
-  }
-}
-
-async function pedir<T>(url: string, token: string): Promise<T> {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  let respuesta: Response;
-  try {
-    respuesta = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-      signal: controller.signal,
-    });
-  } catch (err: unknown) {
-    const esTimeout = err instanceof Error && err.name === 'AbortError';
-    throw new ErrorApi(
-      0,
-      esTimeout
-        ? 'Tiempo de espera agotado al cargar tu jornada.'
-        : 'No se pudo conectar con la API de ULA Monitors.'
-    );
-  } finally {
-    clearTimeout(timeoutId);
-  }
-
-  const datos = await respuesta.json().catch(() => null);
-  if (!respuesta.ok) {
-    const detalle =
-      typeof datos?.detail === 'string' ? datos.detail : `Error HTTP ${respuesta.status}`;
-    throw new ErrorApi(respuesta.status, detalle);
-  }
-  return datos as T;
-}
-
-// Recorre todas las páginas de un listado
-async function pedirTodas<T>(baseUrl: string, ruta: string, token: string): Promise<T[]> {
-  const separador = ruta.includes('?') ? '&' : '?';
-  const items: T[] = [];
-  for (let pagina = 1; pagina <= MAX_PAGINAS; pagina += 1) {
-    const r = await pedir<ListaApi<T>>(
-      `${baseUrl}${ruta}${separador}page=${pagina}&page_size=${POR_PAGINA}`,
-      token
-    );
-    const lote = r?.data ?? [];
-    items.push(...lote);
-    const total = r?.meta?.totalCount ?? items.length;
-    if (lote.length < POR_PAGINA || items.length >= total) break;
-  }
-  return items;
-}
-
 function masRecienteCerrada(a: IntervencionCerrada, b: IntervencionCerrada): number {
   return desdeFechaApi(b.closed_at ?? '').getTime() - desdeFechaApi(a.closed_at ?? '').getTime();
 }
@@ -145,6 +82,10 @@ function aSensorRegistrado(dato: unknown): SensorRegistrado | null {
 }
 
 interface JornadaValor {
+  // Token de la sesión, para que otras pestañas (ej. Centros) consulten la API
+  token: string | null;
+  // Llamar cuando la API responde 401: vuelve al login
+  expirarSesion: () => void;
   // Nombre de usuario con el que se inició sesión (campo "sub" del token)
   usuario: string | null;
   // Cuándo vence la sesión (campo "exp" del token)
@@ -280,8 +221,14 @@ export function JornadaProvider({ token, onNoAutorizado, children }: JornadaProv
     return sensoresRegistrados.filter((s) => s.registradoEn >= desde);
   }, [sensoresRegistrados, actualizado]);
 
+  const expirarSesion = useCallback(() => {
+    onNoAutorizado?.();
+  }, [onNoAutorizado]);
+
   const valor = useMemo<JornadaValor>(
     () => ({
+      token,
+      expirarSesion,
       usuario,
       venceSesion,
       cerradas,
@@ -295,6 +242,8 @@ export function JornadaProvider({ token, onNoAutorizado, children }: JornadaProv
       recargar,
     }),
     [
+      token,
+      expirarSesion,
       usuario,
       venceSesion,
       cerradas,
