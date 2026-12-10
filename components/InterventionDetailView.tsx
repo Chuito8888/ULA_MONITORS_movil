@@ -96,10 +96,10 @@ function DetailRow({
           alignItems: "center",
           justifyContent: "center",
           borderRadius: 999,
-          backgroundColor: "#dcfce7",
+          backgroundColor: "#238d99",
         }}
       >
-        <Ionicons name={icon} size={18} color="#15803d" />
+        <Ionicons name={icon} size={18} color="#eff5f1" />
       </View>
       <View style={{ flex: 1 }}>
         <Text
@@ -121,6 +121,7 @@ function DetailRow({
 
 interface InterventionDetailViewProps {
   intervention: Intervention;
+  siteName:string;
   isClosing: boolean;
   apiError: ApiHookError | null;
   onClearError: () => void;
@@ -133,6 +134,7 @@ interface InterventionDetailViewProps {
 
 export function InterventionDetailView({
   intervention,
+  siteName,
   isClosing,
   apiError,
   onClearError,
@@ -224,7 +226,7 @@ export function InterventionDetailView({
 
   return (
     <SafeAreaView
-      style={{ flex: 1, backgroundColor: "#eef6f0" }}
+      style={{ flex: 1, backgroundColor: "#baf5e7" }}
       edges={["top"]}
     >
       {/* Barra superior verde */}
@@ -232,7 +234,7 @@ export function InterventionDetailView({
         style={{
           flexDirection: "row",
           alignItems: "center",
-          backgroundColor: "#15803d",
+          backgroundColor: "#094a48",
           paddingHorizontal: 16,
           paddingVertical: 14,
         }}
@@ -257,9 +259,6 @@ export function InterventionDetailView({
           <Text style={{ fontSize: 18, fontWeight: "700", color: "#ffffff" }}>
             Intervención #{intervention.id}
           </Text>
-          <Text style={{ fontSize: 12, color: "#dcfce7" }}>
-            Detalle y cierre en terreno
-          </Text>
         </View>
       </View>
 
@@ -272,15 +271,14 @@ export function InterventionDetailView({
           keyboardShouldPersistTaps="handled"
         >
           {/* Tarjeta de resumen */}
-          <View
-            style={{
+          <View className="shadow-xl" style={{
               borderRadius: 18,
               backgroundColor: "#ffffff",
               paddingHorizontal: 16,
               paddingBottom: 6,
               paddingTop: 16,
               borderWidth: 1,
-              borderColor: "#dcfce7",
+              borderColor: "#ffffff",
             }}
           >
             <View
@@ -296,7 +294,7 @@ export function InterventionDetailView({
                   fontWeight: "800",
                   textTransform: "uppercase",
                   letterSpacing: 0.7,
-                  color: "#15803d",
+                  color: "#0f0639",
                 }}
               >
                 Intervención #{intervention.id}
@@ -329,13 +327,13 @@ export function InterventionDetailView({
                 color: "#052e16",
               }}
             >
-              {intervention.site_name ??
+              {siteName || intervention.site_name ||
                 (intervention.site_id
                   ? `Centro #${intervention.site_id}`
                   : "Centro sin especificar")}
             </Text>
             <Text style={{ marginBottom: 8, fontSize: 13, color: "#6b7280" }}>
-              Abierta el {formatDate(intervention.opened_at)}
+              Abierta el {formatDate(intervention.opened_at ?? intervention.created_at)}
             </Text>
 
             <DetailRow icon="hardware-chip-outline" label="Sensor afectado">
@@ -400,36 +398,25 @@ export function InterventionDetailView({
                 {intervention.opened_by ?? "Sistema / Panel"}
               </Text>
               <Text style={{ fontSize: 12, color: "#6b7280" }}>
-                {formatDate(intervention.opened_at)}
+                {formatDate(intervention.opened_at ?? intervention.created_at)}
               </Text>
             </DetailRow>
           </View>
 
           {/* Tarjeta de formulario de cierre */}
-          <View
-            style={{
-              marginTop: 16,
+          <View className="shadow-xl" style={{
               borderRadius: 18,
+              marginTop: 16,
               backgroundColor: "#ffffff",
               padding: 16,
               borderWidth: 1,
-              borderColor: "#dcfce7",
+              borderColor: "#ffffff",
             }}
           >
             <Text
               style={{ fontSize: 18, fontWeight: "700", color: "#052e16" }}
             >
               Cerrar intervención
-            </Text>
-            <Text
-              style={{
-                marginTop: 2,
-                marginBottom: 12,
-                fontSize: 13,
-                color: "#4b5563",
-              }}
-            >
-              ¿Cuál fue el resultado de la visita?
             </Text>
 
             {OUTCOME_OPTIONS.map((opt) => {
@@ -444,14 +431,15 @@ export function InterventionDetailView({
                     setOutcome(opt.value);
                     setValidationError(null);
                   }}
+                  className= "shadow-md"
                   style={{
                     marginBottom: 10,
                     flexDirection: "row",
                     alignItems: "center",
                     borderRadius: 14,
                     borderWidth: 2,
-                    borderColor: selected ? "#16a34a" : "#e5e7eb",
-                    backgroundColor: selected ? "#f0fdf4" : "#fafafa",
+                    borderColor: selected ? "#23997f" : "#ffffff",
+                    backgroundColor: selected ? "#f0f8fd" : "#ffffff",
                     padding: 12,
                     opacity: disabled ? 0.5 : 1,
                   }}
@@ -464,13 +452,13 @@ export function InterventionDetailView({
                       alignItems: "center",
                       justifyContent: "center",
                       borderRadius: 999,
-                      backgroundColor: selected ? "#15803d" : "#dcfce7",
+                      backgroundColor: selected ? "#238d99" : "#dcfcf4",
                     }}
                   >
                     <Ionicons
                       name={opt.icon}
                       size={20}
-                      color={selected ? "#ffffff" : "#15803d"}
+                      color={selected ? "#ffffff" : "#062a13"}
                     />
                   </View>
 
@@ -492,7 +480,7 @@ export function InterventionDetailView({
                   <Ionicons
                     name={selected ? "radio-button-on" : "radio-button-off"}
                     size={22}
-                    color={selected ? "#15803d" : "#9ca3af"}
+                    color={selected ? "#238d99" : "#9ca3af"}
                   />
                 </Pressable>
               );
@@ -545,7 +533,7 @@ export function InterventionDetailView({
                 minHeight: 96,
                 borderRadius: 12,
                 borderWidth: 1,
-                borderColor: "#bbf7d0",
+                borderColor: "#ffffff",
                 backgroundColor: "#f9fafb",
                 padding: 12,
                 fontSize: 15,
@@ -619,8 +607,8 @@ export function InterventionDetailView({
                   alignItems: "center",
                   borderRadius: 12,
                   borderWidth: 1,
-                  borderColor: "#86efac",
-                  backgroundColor: "#f0fdf4",
+                  borderColor: "#ffffff",
+                  backgroundColor: "#dfedee",
                   padding: 12,
                 }}
               >
@@ -641,7 +629,7 @@ export function InterventionDetailView({
                   style={{
                     marginLeft: 8,
                     borderRadius: 8,
-                    backgroundColor: "#14532d",
+                    backgroundColor: "#238d99",
                     paddingHorizontal: 14,
                     paddingVertical: 8,
                   }}
@@ -669,7 +657,7 @@ export function InterventionDetailView({
                   justifyContent: "center",
                   borderRadius: 12,
                   backgroundColor:
-                    isBusy || isAlreadyClosed ? "#86efac" : "#15803d",
+                    isBusy || isAlreadyClosed ? "#238d99" : "#238d99",
                   paddingVertical: 14,
                 }}
               >
@@ -699,17 +687,6 @@ export function InterventionDetailView({
                 </Text>
               </Pressable>
             )}
-
-            <Text
-              style={{
-                marginTop: 10,
-                textAlign: "center",
-                fontSize: 12,
-                color: "#6b7280",
-              }}
-            >
-              El servidor registra quién la cerró y a qué hora.
-            </Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
