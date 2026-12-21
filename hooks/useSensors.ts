@@ -200,7 +200,7 @@ export function useSensors({ token, apiBaseUrl }: UseSensorsOptions) {
 
         // Guarda y devuelve el sensor creado cuando la API responde correctamente.
         setCreatedSensor(data);
-        // Avisa al perfil para que "Mi jornada" sume el sensor al instante
+        // este evento refresca los centros y suma el alta a "mi jornada".
         emitirJornada('sensorRegistrado', data);
         return data;
       } catch (err: unknown) {

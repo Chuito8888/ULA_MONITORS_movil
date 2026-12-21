@@ -155,6 +155,7 @@ export function CentroDetalle({
             <Contador valor={ok} etiqueta="Funcionando" color={colores.verde} />
           </View>
 
+          {/* desde aquí, el centro actual ya queda seleccionado */}
           <Pressable
             onPress={onAgregarSensor}
             accessibilityRole="button"

@@ -104,6 +104,7 @@ export function SitesScreen({ token }: SitesScreenProps) {
   }, [resumen, busqueda]);
 
   const volver = useCallback(() => setCentroId(null), []);
+  // aquí preparamos el formulario para cualquiera de los dos accesos.
   const abrirFormulario = useCallback(
     (siteIdInicial?: string | number) => {
       clearError();
@@ -119,6 +120,7 @@ export function SitesScreen({ token }: SitesScreenProps) {
     [clearError, centros]
   );
 
+  // enviamos los datos y cerramos solo si el alta fue exitosa.
   const guardarSensor = useCallback(async () => {
     if (siteId === null) return;
 
@@ -135,6 +137,7 @@ export function SitesScreen({ token }: SitesScreenProps) {
   }, [depth, nombre, oxygenMax, oxygenMin, position, registerSensor, siteId]);
 
   const centroSeleccionado = centros.find((centro) => String(centro.id) === String(siteId));
+  // ambos botones usan este formulario.
   const formularioSensor = (
     <BottomSheet visible={formVisible} onClose={() => setFormVisible(false)} titulo="Nuevo sensor">
       <View className="px-2 pb-2">

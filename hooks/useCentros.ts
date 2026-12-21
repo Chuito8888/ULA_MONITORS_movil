@@ -88,7 +88,7 @@ export function useCentros() {
     }
   }, [baseUrl, token, expirarSesion]);
 
-  // Si en otra pestaña se cierra una intervención o se registra un sensor, se vuelve a consultar
+  // el alta dispara una recarga para que aparezca en la lista.
   useEffect(() => {
     const dejarCierres = suscribirJornada('intervencionCerrada', () => {
       recargar();

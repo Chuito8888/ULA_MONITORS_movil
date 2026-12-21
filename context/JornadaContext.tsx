@@ -179,7 +179,7 @@ export function JornadaProvider({ token, onNoAutorizado, children }: JornadaProv
 
   // La carga la dispara el perfil al abrirse (useFocusEffect); aquí solo se escuchan los eventos
 
-  // Escucha lo que el técnico hace en las otras pantallas
+  // escucha lo que el técnico hace en las otras pantallas
   useEffect(() => {
     const dejarCierres = suscribirJornada('intervencionCerrada', () => {
       // Se descuenta al instante y luego se confirma con la API
@@ -189,6 +189,7 @@ export function JornadaProvider({ token, onNoAutorizado, children }: JornadaProv
     const dejarSensores = suscribirJornada('sensorRegistrado', (dato) => {
       const sensor = aSensorRegistrado(dato);
       if (!sensor) return;
+      // el perfil agrega el sensor recién creado a la lista.
       setSensoresRegistrados((prev) => [
         sensor,
         ...prev.filter((s) => String(s.id) !== String(sensor.id)),
