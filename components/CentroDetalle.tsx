@@ -179,7 +179,7 @@ export function CentroDetalle({
               accessibilityLabel={`Abrir ${centro.name} en mapas`}
               className="mt-3 h-11 flex-row items-center justify-center rounded-xl bg-green-700 active:bg-green-800">
               <Ionicons name="navigate-outline" size={18} color="#ffffff" />
-              <Text className="ml-2 font-bold text-white">Cómo llegar</Text>
+              <Text className="ml-2 font-bold text-white">Ver Ubicación</Text>
               <Text className="ml-2 text-xs text-green-100">
                 {formatearNumero(centro.latitude, 4)}, {formatearNumero(centro.longitude, 4)}
               </Text>
