@@ -14,11 +14,43 @@ export type SensorPosition = 'jaula' | 'ponton';
 // Datos requeridos para crear un sensor en la API.
 export interface CreateSensorInput {
   site_id: string | number;
-  name: string;
+  sensor_name: string;
   position: SensorPosition;
   depth: number;
   oxygen_min: number;
   oxygen_max: number;
+}
+
+const CAMPOS_SENSOR: Record<string, string> = {
+  site_id: 'Centro',
+  name: 'Nombre',
+  sensor_name: 'Nombre',
+  position: 'Ubicación',
+  depth: 'Profundidad',
+  oxygen_min: 'Oxígeno mínimo',
+  oxygen_max: 'Oxígeno máximo',
+};
+
+function describirDetalleApi(detail: unknown): string | null {
+  if (typeof detail === 'string') return detail.trim() || null;
+  if (!Array.isArray(detail)) return null;
+
+  const errores = detail.flatMap((item: unknown) => {
+    if (!item || typeof item !== 'object') return [];
+    const error = item as { loc?: unknown; msg?: unknown };
+    if (typeof error.msg !== 'string' || !error.msg.trim()) return [];
+
+    const ubicacion = Array.isArray(error.loc)
+      ? error.loc.filter((parte): parte is string => typeof parte === 'string' && parte !== 'body')
+      : [];
+    const campo =
+      ubicacion.length > 0
+        ? (CAMPOS_SENSOR[ubicacion[ubicacion.length - 1]] ?? ubicacion.join('.'))
+        : '';
+    return [`${campo ? `${campo}: ` : ''}${error.msg.trim()}`];
+  });
+
+  return errores.length > 0 ? errores.join('\n') : null;
 }
 
 // Configuración que recibe el hook: token obligatorio y URL opcional.
@@ -60,8 +92,13 @@ export function useSensors({ token, apiBaseUrl }: UseSensorsOptions) {
         return null;
       }
 
+      if (input.site_id === '' || input.site_id === null || input.site_id === undefined) {
+        setError({ type: 'validation', message: 'Selecciona un centro para el sensor.' });
+        return null;
+      }
+
       // Elimina espacios externos y evita registrar nombres vacíos.
-      const cleanName = input.name.trim();
+      const cleanName = input.sensor_name.trim();
       if (!cleanName) {
         setError({ type: 'validation', message: 'El nombre del sensor es obligatorio.' });
         return null;
@@ -78,19 +115,27 @@ export function useSensors({ token, apiBaseUrl }: UseSensorsOptions) {
 
       // La profundidad debe ser numérica y no negativa.
       if (!Number.isFinite(input.depth) || input.depth < 0) {
-        setError({ type: 'validation', message: 'La profundidad debe ser un número válido.' });
+        setError({
+          type: 'validation',
+          message: 'La profundidad debe ser un número válido igual o mayor que 0 m.',
+        });
         return null;
       }
 
-      // Los límites de oxígeno deben ser números y el mínimo menor al máximo.
-      if (
-        !Number.isFinite(input.oxygen_min) ||
-        !Number.isFinite(input.oxygen_max) ||
-        input.oxygen_min >= input.oxygen_max
-      ) {
+      if (!Number.isFinite(input.oxygen_min)) {
+        setError({ type: 'validation', message: 'El oxígeno mínimo debe ser un número válido.' });
+        return null;
+      }
+
+      if (!Number.isFinite(input.oxygen_max)) {
+        setError({ type: 'validation', message: 'El oxígeno máximo debe ser un número válido.' });
+        return null;
+      }
+
+      if (input.oxygen_min >= input.oxygen_max) {
         setError({
           type: 'validation',
-          message: 'El oxígeno mínimo (oxygen_min) debe ser menor que el máximo (oxygen_max).',
+          message: 'El oxígeno mínimo debe ser menor que el oxígeno máximo.',
         });
         return null;
       }
@@ -112,7 +157,7 @@ export function useSensors({ token, apiBaseUrl }: UseSensorsOptions) {
           },
           body: JSON.stringify({
             site_id: input.site_id,
-            name: cleanName,
+            sensor_name: cleanName,
             position: input.position,
             depth: input.depth,
             oxygen_min: input.oxygen_min,
@@ -126,7 +171,7 @@ export function useSensors({ token, apiBaseUrl }: UseSensorsOptions) {
 
         // Traduce los códigos HTTP a errores comprensibles para la interfaz.
         if (!response.ok) {
-          const msg = typeof data?.detail === 'string' ? data.detail : null;
+          const msg = describirDetalleApi(data?.detail);
           if (response.status === 401) {
             setError({ type: 'unauthorized', status: 401, message: msg ?? 'Token inválido.' });
           } else if (response.status === 403) {

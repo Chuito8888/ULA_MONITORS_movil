@@ -53,6 +53,7 @@ interface CentroDetalleProps {
   refrescando: boolean;
   onRefrescar: () => void;
   onVolver: () => void;
+  onAgregarSensor: () => void;
 }
 
 export function CentroDetalle({
@@ -61,6 +62,7 @@ export function CentroDetalle({
   refrescando,
   onRefrescar,
   onVolver,
+  onAgregarSensor,
 }: CentroDetalleProps) {
   const { centro, sensores, pendientes } = resumen;
   const { ok, fuera, sinDatos, nuevos } = contarEstados(sensores);
@@ -153,6 +155,15 @@ export function CentroDetalle({
             <Contador valor={ok} etiqueta="Funcionando" color={colores.verde} />
           </View>
 
+          <Pressable
+            onPress={onAgregarSensor}
+            accessibilityRole="button"
+            accessibilityLabel={`Agregar sensor a ${centro.name}`}
+            className="mt-3 h-11 flex-row items-center justify-center rounded-xl bg-green-700 active:bg-green-800">
+            <Ionicons name="add" size={19} color="#ffffff" />
+            <Text className="ml-1.5 font-bold text-white">Agregar sensor</Text>
+          </Pressable>
+
           {/* Cómo llegar: abre la app de mapas con las coordenadas del centro */}
           {typeof centro.latitude === 'number' && typeof centro.longitude === 'number' ? (
             <Pressable
@@ -176,9 +187,7 @@ export function CentroDetalle({
         </View>
 
         {/* Trabajo pendiente en este centro */}
-        <Titulo
-          texto={`Pendientes aquí (${pendientes.length})`}
-        />
+        <Titulo texto={`Pendientes aquí (${pendientes.length})`} />
         {pendientes.length === 0 ? (
           <View className="flex-row items-center rounded-2xl bg-white p-4" style={sombraSuave}>
             <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-green-100">
@@ -226,9 +235,7 @@ export function CentroDetalle({
         )}
 
         {/* Sensores del centro */}
-        <Titulo
-          texto={`Sensores (${sensores.length})`}
-        />
+        <Titulo texto={`Sensores (${sensores.length})`} />
         {sensores.length === 0 ? (
           <View className="flex-row items-center rounded-2xl bg-white p-4" style={sombraSuave}>
             <View className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-green-100">

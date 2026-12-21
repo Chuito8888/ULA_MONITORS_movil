@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  KeyboardAvoidingView,
   Pressable,
   RefreshControl,
   Text,
@@ -105,24 +104,27 @@ export function SitesScreen({ token }: SitesScreenProps) {
   }, [resumen, busqueda]);
 
   const volver = useCallback(() => setCentroId(null), []);
-  const abrirFormulario = useCallback(() => {
-    clearError();
-    setNombre('');
-    setSiteId(centros.length === 1 ? centros[0].id : null);
-    setMostrarCentros(false);
-    setPosition('jaula');
-    setDepth('');
-    setOxygenMin('');
-    setOxygenMax('');
-    setFormVisible(true);
-  }, [clearError, centros]);
+  const abrirFormulario = useCallback(
+    (siteIdInicial?: string | number) => {
+      clearError();
+      setNombre('');
+      setSiteId(siteIdInicial ?? (centros.length === 1 ? centros[0].id : null));
+      setMostrarCentros(false);
+      setPosition('jaula');
+      setDepth('');
+      setOxygenMin('');
+      setOxygenMax('');
+      setFormVisible(true);
+    },
+    [clearError, centros]
+  );
 
   const guardarSensor = useCallback(async () => {
     if (siteId === null) return;
 
     const input: CreateSensorInput = {
       site_id: siteId,
-      name: nombre,
+      sensor_name: nombre,
       position,
       depth: numeroDeCampo(depth),
       oxygen_min: numeroDeCampo(oxygenMin),
@@ -132,6 +134,116 @@ export function SitesScreen({ token }: SitesScreenProps) {
     if (created) setFormVisible(false);
   }, [depth, nombre, oxygenMax, oxygenMin, position, registerSensor, siteId]);
 
+  const centroSeleccionado = centros.find((centro) => String(centro.id) === String(siteId));
+  const formularioSensor = (
+    <BottomSheet visible={formVisible} onClose={() => setFormVisible(false)} titulo="Nuevo sensor">
+      <View className="px-2 pb-2">
+        <Campo label="Nombre" value={nombre} onChangeText={setNombre} maxLength={80} />
+
+        <Text className="mb-1.5 text-sm font-semibold text-[#052e16]">Centro</Text>
+        <Pressable
+          onPress={() => setMostrarCentros((visible) => !visible)}
+          accessibilityRole="button"
+          className="mb-3 h-12 flex-row items-center justify-between rounded-xl border border-gray-200 bg-white px-3">
+          <Text className={centroSeleccionado ? 'text-[#052e16]' : 'text-gray-500'}>
+            {centroSeleccionado?.name ?? 'Seleccionar centro'}
+          </Text>
+          <Ionicons
+            name={mostrarCentros ? 'chevron-up' : 'chevron-down'}
+            size={18}
+            color={colores.verde}
+          />
+        </Pressable>
+        {mostrarCentros ? (
+          <View className="mb-3 overflow-hidden rounded-xl border border-gray-200">
+            {centros.map((centro) => (
+              <Pressable
+                key={String(centro.id)}
+                onPress={() => {
+                  setSiteId(centro.id);
+                  setMostrarCentros(false);
+                }}
+                className="flex-row items-center justify-between border-b border-gray-100 bg-white px-3 py-3">
+                <Text className="text-[#052e16]">{centro.name}</Text>
+                {String(centro.id) === String(siteId) ? (
+                  <Ionicons name="checkmark" size={18} color={colores.verde} />
+                ) : null}
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+
+        <Text className="mb-1.5 text-sm font-semibold text-[#052e16]">Ubicación</Text>
+        <View className="mb-3 flex-row rounded-xl bg-gray-100 p-1">
+          {(['jaula', 'ponton'] as const).map((value) => (
+            <Pressable
+              key={value}
+              onPress={() => setPosition(value)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: position === value }}
+              className={`flex-1 items-center rounded-lg py-2.5 ${
+                position === value ? 'bg-green-700' : ''
+              }`}>
+              <Text
+                className={`font-semibold ${position === value ? 'text-white' : 'text-[#052e16]'}`}>
+                {value === 'jaula' ? 'Jaula' : 'Pontón'}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <Campo
+          label="Profundidad (m)"
+          value={depth}
+          onChangeText={setDepth}
+          keyboardType="decimal-pad"
+        />
+        <View className="flex-row gap-3">
+          <View className="flex-1">
+            <Campo
+              label="Oxígeno mín. (mg/L)"
+              value={oxygenMin}
+              onChangeText={setOxygenMin}
+              keyboardType="decimal-pad"
+            />
+          </View>
+          <View className="flex-1">
+            <Campo
+              label="Oxígeno máx. (mg/L)"
+              value={oxygenMax}
+              onChangeText={setOxygenMax}
+              keyboardType="decimal-pad"
+            />
+          </View>
+        </View>
+
+        {centros.length === 0 ? (
+          <Text className="mb-3 text-sm text-red-700">No hay centros para asignar el sensor.</Text>
+        ) : null}
+        {createError ? (
+          <View className="mb-3 flex-row items-start rounded-xl border border-red-300 bg-red-50 p-3">
+            <Ionicons name="alert-circle" size={18} color={colores.peligro} />
+            <Text className="ml-2 flex-1 text-sm text-red-700">{createError.message}</Text>
+          </View>
+        ) : null}
+        <Boton
+          titulo="Crear sensor"
+          icono="add"
+          onPress={guardarSensor}
+          cargando={isSubmitting}
+          deshabilitado={
+            !nombre.trim() ||
+            siteId === null ||
+            !depth.trim() ||
+            !oxygenMin.trim() ||
+            !oxygenMax.trim() ||
+            centros.length === 0
+          }
+        />
+      </View>
+    </BottomSheet>
+  );
+
   // Detalle de un centro (se busca en el resumen actual, así se actualiza al recargar)
   const elegido =
     centroId === null
@@ -139,13 +251,17 @@ export function SitesScreen({ token }: SitesScreenProps) {
       : (resumen.find((r) => String(r.centro.id) === String(centroId)) ?? null);
   if (elegido) {
     return (
-      <CentroDetalle
-        resumen={elegido}
-        ahora={ahora}
-        refrescando={refrescando}
-        onRefrescar={alDeslizar}
-        onVolver={volver}
-      />
+      <>
+        <CentroDetalle
+          resumen={elegido}
+          ahora={ahora}
+          refrescando={refrescando}
+          onRefrescar={alDeslizar}
+          onVolver={volver}
+          onAgregarSensor={() => abrirFormulario(elegido.centro.id)}
+        />
+        {formularioSensor}
+      </>
     );
   }
 
@@ -195,185 +311,70 @@ export function SitesScreen({ token }: SitesScreenProps) {
     );
   }
 
-  const centroSeleccionado = centros.find((centro) => String(centro.id) === String(siteId));
-
   return (
-    <View className="flex-1" style={{ backgroundColor: colores.fondo }}>
-      <Encabezado titulo="Centros">
-        <View className="h-11 flex-row items-center rounded-full bg-white/25 px-4">
-          <Ionicons name="search" size={18} color="#f3f6f4" />
-          <TextInput
-            value={busqueda}
-            onChangeText={setBusqueda}
-            placeholder="Buscar centro o zona"
-            placeholderTextColor="rgba(235, 245, 238, 1)"
-            returnKeyType="search"
-            autoCorrect={false}
-            className="ml-2 h-11 flex-1 text-base text-white"
-          />
-          {busqueda ? (
-            <Pressable
-              onPress={() => setBusqueda('')}
-              hitSlop={10}
-              accessibilityLabel="Borrar búsqueda">
-              <Ionicons name="close-circle" size={18} color="#dcfce7" />
-            </Pressable>
-          ) : null}
-        </View>
-      </Encabezado>
-
-      <FlatList
-        data={cargando || error ? [] : visibles}
-        keyExtractor={(r) => String(r.centro.id)}
-        renderItem={({ item }) => (
-          <TarjetaCentro resumen={item} onPress={() => setCentroId(item.centro.id)} />
-        )}
-        ListHeaderComponent={
-          !cargando && !error && visibles.length > 0 ? (
-            <Text className="mb-2 text-xs font-medium text-gray-600">
-              {plural(visibles.length, 'centro')}
-              {conAlertas > 0 ? ` · ${plural(conAlertas, 'con alerta', 'con alertas')}` : ''}
-              {actualizado ? ` · Actualizado ${haceCuanto(actualizado, ahora)}` : ''}
-            </Text>
-          ) : undefined
-        }
-        ListEmptyComponent={vacio}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: 16, paddingBottom: 100, flexGrow: 1 }}
-        refreshControl={
-          <RefreshControl
-            refreshing={refrescando}
-            onRefresh={alDeslizar}
-            colors={[colores.verde]}
-            tintColor={colores.verde}
-          />
-        }
-      />
-
-      <Pressable
-        onPress={abrirFormulario}
-        accessibilityRole="button"
-        accessibilityLabel="Agregar sensor"
-        className="absolute bottom-6 right-5 h-14 w-14 items-center justify-center rounded-full bg-green-700 shadow-lg active:bg-green-800"
-        style={sombraSuave}>
-        <Ionicons name="add" size={30} color={colores.blanco} />
-      </Pressable>
-
-      <BottomSheet
-        visible={formVisible}
-        onClose={() => setFormVisible(false)}
-        titulo="Nuevo sensor">
-        <KeyboardAvoidingView behavior="padding">
-          <View className="px-2 pb-2">
-            <Campo label="Nombre" value={nombre} onChangeText={setNombre} maxLength={80} />
-
-            <Text className="mb-1.5 text-sm font-semibold text-[#052e16]">Centro</Text>
-            <Pressable
-              onPress={() => setMostrarCentros((visible) => !visible)}
-              accessibilityRole="button"
-              className="mb-3 h-12 flex-row items-center justify-between rounded-xl border border-gray-200 bg-white px-3">
-              <Text className={centroSeleccionado ? 'text-[#052e16]' : 'text-gray-500'}>
-                {centroSeleccionado?.name ?? 'Seleccionar centro'}
-              </Text>
-              <Ionicons
-                name={mostrarCentros ? 'chevron-up' : 'chevron-down'}
-                size={18}
-                color={colores.verde}
-              />
-            </Pressable>
-            {mostrarCentros ? (
-              <View className="mb-3 overflow-hidden rounded-xl border border-gray-200">
-                {centros.map((centro) => (
-                  <Pressable
-                    key={String(centro.id)}
-                    onPress={() => {
-                      setSiteId(centro.id);
-                      setMostrarCentros(false);
-                    }}
-                    className="flex-row items-center justify-between border-b border-gray-100 bg-white px-3 py-3">
-                    <Text className="text-[#052e16]">{centro.name}</Text>
-                    {String(centro.id) === String(siteId) ? (
-                      <Ionicons name="checkmark" size={18} color={colores.verde} />
-                    ) : null}
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
-
-            <Text className="mb-1.5 text-sm font-semibold text-[#052e16]">Ubicación</Text>
-            <View className="mb-3 flex-row rounded-xl bg-gray-100 p-1">
-              {(['jaula', 'ponton'] as const).map((value) => (
-                <Pressable
-                  key={value}
-                  onPress={() => setPosition(value)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: position === value }}
-                  className={`flex-1 items-center rounded-lg py-2.5 ${
-                    position === value ? 'bg-green-700' : ''
-                  }`}>
-                  <Text
-                    className={`font-semibold ${
-                      position === value ? 'text-white' : 'text-[#052e16]'
-                    }`}>
-                    {value === 'jaula' ? 'Jaula' : 'Pontón'}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-
-            <Campo
-              label="Profundidad (m)"
-              value={depth}
-              onChangeText={setDepth}
-              keyboardType="decimal-pad"
+    <>
+      <View className="flex-1" style={{ backgroundColor: colores.fondo }}>
+        <Encabezado titulo="Centros">
+          <View className="h-11 flex-row items-center rounded-full bg-white/25 px-4">
+            <Ionicons name="search" size={18} color="#f3f6f4" />
+            <TextInput
+              value={busqueda}
+              onChangeText={setBusqueda}
+              placeholder="Buscar centro o zona"
+              placeholderTextColor="rgba(235, 245, 238, 1)"
+              returnKeyType="search"
+              autoCorrect={false}
+              className="ml-2 h-11 flex-1 text-base text-white"
             />
-            <View className="flex-row gap-3">
-              <View className="flex-1">
-                <Campo
-                  label="Oxígeno mín. (mg/L)"
-                  value={oxygenMin}
-                  onChangeText={setOxygenMin}
-                  keyboardType="decimal-pad"
-                />
-              </View>
-              <View className="flex-1">
-                <Campo
-                  label="Oxígeno máx. (mg/L)"
-                  value={oxygenMax}
-                  onChangeText={setOxygenMax}
-                  keyboardType="decimal-pad"
-                />
-              </View>
-            </View>
-
-            {centros.length === 0 ? (
-              <Text className="mb-3 text-sm text-red-700">
-                No hay centros para asignar el sensor.
-              </Text>
+            {busqueda ? (
+              <Pressable
+                onPress={() => setBusqueda('')}
+                hitSlop={10}
+                accessibilityLabel="Borrar búsqueda">
+                <Ionicons name="close-circle" size={18} color="#dcfce7" />
+              </Pressable>
             ) : null}
-            {createError ? (
-              <View className="mb-3 flex-row items-start rounded-xl border border-red-300 bg-red-50 p-3">
-                <Ionicons name="alert-circle" size={18} color={colores.peligro} />
-                <Text className="ml-2 flex-1 text-sm text-red-700">{createError.message}</Text>
-              </View>
-            ) : null}
-            <Boton
-              titulo="Crear sensor"
-              icono="add"
-              onPress={guardarSensor}
-              cargando={isSubmitting}
-              deshabilitado={
-                !nombre.trim() ||
-                siteId === null ||
-                !depth.trim() ||
-                !oxygenMin.trim() ||
-                !oxygenMax.trim() ||
-                centros.length === 0
-              }
-            />
           </View>
-        </KeyboardAvoidingView>
-      </BottomSheet>
-    </View>
+        </Encabezado>
+
+        <FlatList
+          data={cargando || error ? [] : visibles}
+          keyExtractor={(r) => String(r.centro.id)}
+          renderItem={({ item }) => (
+            <TarjetaCentro resumen={item} onPress={() => setCentroId(item.centro.id)} />
+          )}
+          ListHeaderComponent={
+            !cargando && !error && visibles.length > 0 ? (
+              <Text className="mb-2 text-xs font-medium text-gray-600">
+                {plural(visibles.length, 'centro')}
+                {conAlertas > 0 ? ` · ${plural(conAlertas, 'con alerta', 'con alertas')}` : ''}
+                {actualizado ? ` · Actualizado ${haceCuanto(actualizado, ahora)}` : ''}
+              </Text>
+            ) : undefined
+          }
+          ListEmptyComponent={vacio}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ padding: 16, paddingBottom: 100, flexGrow: 1 }}
+          refreshControl={
+            <RefreshControl
+              refreshing={refrescando}
+              onRefresh={alDeslizar}
+              colors={[colores.verde]}
+              tintColor={colores.verde}
+            />
+          }
+        />
+
+        <Pressable
+          onPress={() => abrirFormulario()}
+          accessibilityRole="button"
+          accessibilityLabel="Agregar sensor"
+          className="absolute bottom-6 right-5 h-14 w-14 items-center justify-center rounded-full bg-green-700 shadow-lg active:bg-green-800"
+          style={sombraSuave}>
+          <Ionicons name="add" size={30} color={colores.blanco} />
+        </Pressable>
+      </View>
+      {formularioSensor}
+    </>
   );
 }

@@ -2,9 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Animated,
   Easing,
+  KeyboardAvoidingView,
   Modal,
   PanResponder,
   Pressable,
+  Platform,
   ScrollView,
   Text,
   useWindowDimensions,
@@ -128,31 +130,42 @@ export function BottomSheet({
           />
         </Animated.View>
 
-        <Animated.View
-          style={{ maxHeight: altoPantalla * 0.88, transform: [{ translateY: traslado }] }}>
-          <View
-            className="rounded-t-3xl bg-white"
-            style={{ flexShrink: 1, paddingBottom: insets.bottom + 12 }}>
-            {/* Manija + título: desde aquí se arrastra para cerrar */}
-            <View {...gestos.panHandlers} className="px-5 pb-2 pt-3">
-              <View className="mb-3 h-1.5 w-12 self-center rounded-full bg-brand-gray" />
-              {titulo ? (
-                <Text className="text-lg font-bold text-brand-dark" accessibilityRole="header">
-                  {titulo}
-                </Text>
-              ) : null}
-              {subtitulo ? <Text className="mt-0.5 text-sm text-gray-500">{subtitulo}</Text> : null}
-            </View>
+        <KeyboardAvoidingView
+          style={{ flex: 1, justifyContent: 'flex-end' }}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          <Animated.View
+            style={{
+              maxHeight: altoPantalla * 0.88,
+              flexShrink: 1,
+              transform: [{ translateY: traslado }],
+            }}>
+            <View
+              className="rounded-t-3xl bg-white"
+              style={{ flexShrink: 1, paddingBottom: insets.bottom + 12 }}>
+              {/* Manija + título: desde aquí se arrastra para cerrar */}
+              <View {...gestos.panHandlers} className="px-5 pb-2 pt-3">
+                <View className="mb-3 h-1.5 w-12 self-center rounded-full bg-brand-gray" />
+                {titulo ? (
+                  <Text className="text-lg font-bold text-brand-dark" accessibilityRole="header">
+                    {titulo}
+                  </Text>
+                ) : null}
+                {subtitulo ? (
+                  <Text className="mt-0.5 text-sm text-gray-500">{subtitulo}</Text>
+                ) : null}
+              </View>
 
-            <ScrollView
-              style={{ flexShrink: 1 }}
-              contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: 8 }}
-              bounces={false}
-              keyboardShouldPersistTaps="handled">
-              {children}
-            </ScrollView>
-          </View>
-        </Animated.View>
+              <ScrollView
+                style={{ flexShrink: 1 }}
+                contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: 8 }}
+                bounces={false}
+                keyboardShouldPersistTaps="handled"
+                automaticallyAdjustKeyboardInsets>
+                {children}
+              </ScrollView>
+            </View>
+          </Animated.View>
+        </KeyboardAvoidingView>
       </View>
     </Modal>
   );
