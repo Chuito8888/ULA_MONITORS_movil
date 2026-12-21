@@ -7,7 +7,9 @@ import { REQUEST_TIMEOUT_MS, resolveApiBaseUrl } from "../config/api";
 // Describe la estructura de un sensor asociado a un centro.
 export interface SiteSensor {
   id: string | number;
-  name: string;
+  site_id?: string | number;
+  name?: string;
+  sensor_name?: string;
   position?: "jaula" | "ponton" | string;
   depth?: number;
   oxygen_min?: number;
@@ -20,6 +22,15 @@ export interface Site {
   id: string | number;
   name: string;
   sensors?: SiteSensor[];
+}
+
+function leerLista<T>(data: unknown): T[] {
+  if (Array.isArray(data)) return data as T[];
+  if (!data || typeof data !== "object") return [];
+  const respuesta = data as { items?: unknown; data?: unknown };
+  if (Array.isArray(respuesta.items)) return respuesta.items as T[];
+  if (Array.isArray(respuesta.data)) return respuesta.data as T[];
+  return [];
 }
 
 // Define las opciones que recibe el hook para autenticarse y controlar sus peticiones.
@@ -40,14 +51,20 @@ export function useSites({
 
   // Mantiene el listado completo de centros devuelto por la API.
   const [sites, setSites] = useState<Site[]>([]);
+  // Mantiene los sensores disponibles para agruparlos debajo de su centro.
+  const [sensors, setSensors] = useState<SiteSensor[]>([]);
   // Mantiene el centro cuyo detalle fue solicitado y permite limpiarlo o reemplazarlo externamente.
   const [selectedSite, setSelectedSite] = useState<Site | null>(null);
   // Indica si está en curso la carga del listado de centros.
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  // Indica si está en curso la carga del listado de sensores.
+  const [isLoadingSensors, setIsLoadingSensors] = useState<boolean>(false);
   // Indica si está en curso la carga del detalle de un centro concreto.
   const [isLoadingDetail, setIsLoadingDetail] = useState<boolean>(false);
   // Conserva el último error de autenticación, permisos, servidor, red o respuesta desconocida.
   const [error, setError] = useState<ApiHookError | null>(null);
+  // Conserva los errores de sensores por separado para no ocultar fallos de centros.
+  const [sensorsError, setSensorsError] = useState<ApiHookError | null>(null);
 
   // Crea una función estable para solicitar todos los centros sin recrearla en cada render.
   const fetchSites = useCallback(async (): Promise<Site[]> => {
@@ -108,12 +125,8 @@ export function useSites({
         return [];
       }
 
-      // Normaliza la respuesta aceptando un arreglo directo o una propiedad items.
-      const list: Site[] = Array.isArray(data)
-        ? data
-        : Array.isArray(data?.items)
-        ? data.items
-        : [];
+      // Acepta los formatos de lista directa, items o data usados por la API.
+      const list = leerLista<Site>(data);
 
       // Guarda el listado normalizado y lo devuelve a quien llamó a la función.
       setSites(list);
@@ -132,6 +145,79 @@ export function useSites({
       // Cancela el temporizador pendiente y finaliza el estado de carga.
       clearTimeout(timeoutId);
       setIsLoading(false);
+    }
+  }, [baseUrl, token]);
+
+  // Carga el listado de sensores para relacionarlos con el centro correspondiente.
+  const fetchSensors = useCallback(async (): Promise<SiteSensor[]> => {
+    setSensorsError(null);
+
+    if (!baseUrl) {
+      setSensorsError({
+        type: "unknown",
+        message:
+          "No está configurada la URL base de la API. Revisa tu variable de entorno.",
+      });
+      return [];
+    }
+
+    if (!token) {
+      setSensorsError({ type: "unauthorized", message: "No hay token de sesión activo." });
+      return [];
+    }
+
+    setIsLoadingSensors(true);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+    try {
+      const response = await fetch(`${baseUrl}/sensors`, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+        },
+        signal: controller.signal,
+      });
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        const msg = typeof data?.detail === "string" ? data.detail : null;
+        if (response.status === 401) {
+          setSensorsError({ type: "unauthorized", status: 401, message: msg ?? "Token inválido." });
+        } else if (response.status === 403) {
+          setSensorsError({ type: "forbidden", status: 403, message: msg ?? "Sin permisos." });
+        } else if (response.status >= 500) {
+          setSensorsError({
+            type: "server",
+            status: response.status,
+            message: "Error del servidor.",
+          });
+        } else {
+          setSensorsError({
+            type: "unknown",
+            status: response.status,
+            message: msg ?? `Error al cargar sensores (${response.status}).`,
+          });
+        }
+        return [];
+      }
+
+      const list = leerLista<SiteSensor>(data);
+      setSensors(list);
+      return list;
+    } catch (err: unknown) {
+      const isAbort = err instanceof Error && err.name === "AbortError";
+      setSensorsError({
+        type: "network",
+        message: isAbort
+          ? "Tiempo de espera agotado al obtener sensores."
+          : "Error de red al obtener sensores.",
+      });
+      return [];
+    } finally {
+      clearTimeout(timeoutId);
+      setIsLoadingSensors(false);
     }
   }, [baseUrl, token]);
 
@@ -231,12 +317,16 @@ export function useSites({
   // Devuelve estados y funciones que el componente consumidor puede utilizar.
   return {
     sites,
+    sensors,
     selectedSite,
     setSelectedSite,
     isLoading,
+    isLoadingSensors,
     isLoadingDetail,
     error,
+    sensorsError,
     fetchSites,
+    fetchSensors,
     fetchSiteDetail,
     clearError,
   };

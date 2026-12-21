@@ -81,15 +81,15 @@ export function useSensors({
       }
 
       // La profundidad debe ser numérica y no negativa.
-      if (Number.isNaN(input.depth) || input.depth < 0) {
+      if (!Number.isFinite(input.depth) || input.depth < 0) {
         setError({ type: "validation", message: "La profundidad debe ser un número válido." });
         return null;
       }
 
       // Los límites de oxígeno deben ser números y el mínimo menor al máximo.
       if (
-        Number.isNaN(input.oxygen_min) ||
-        Number.isNaN(input.oxygen_max) ||
+        !Number.isFinite(input.oxygen_min) ||
+        !Number.isFinite(input.oxygen_max) ||
         input.oxygen_min >= input.oxygen_max
       ) {
         setError({

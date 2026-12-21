@@ -29,11 +29,9 @@ export function TechnicianTabsNavigator({
           component={InterventionsScreen}
           options={{ title: "Intervenciones" }}
         />
-        <Tab.Screen
-          name="Sites"
-          component={SitesScreen}
-          options={{ title: "Centros" }}
-        />
+        <Tab.Screen name="Sites" options={{ title: "Centros", headerShown: false }}>
+          {() => <SitesScreen token={token} />}
+        </Tab.Screen>
         <Tab.Screen
           name="Profile"
           // El perfil dibuja su propio encabezado
