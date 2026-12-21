@@ -1,4 +1,6 @@
 // components/InterventionBottomSheet.tsx
+// Panel inferior (bottom sheet) reutilizable:
+//  muestra una lista de opciones seleccionables en un modal que sube desde abajo. Se usa para filtrar por centro y para ordenar los pendientes.
 import React from "react";
 import {
   Modal,

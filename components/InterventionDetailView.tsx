@@ -1,4 +1,7 @@
 // components/InterventionDetailView.tsx
+
+// Vista de detalle de una intervención: muestra sus datos y el formulario para cerrarla (resultado + notas). 
+// El cierre se envía tras una cuenta regresiva de 5 s que permite deshacer.
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
