@@ -88,6 +88,7 @@ export function useSites({
 
       // Intenta interpretar el cuerpo como JSON; si no es válido, usa null.
       const data = await response.json().catch(() => null);
+      console.log("[SITES]", response.status, JSON.stringify(data));
 
       // Responde con un error específico según el código HTTP recibido.
       if (!response.ok) {
@@ -111,10 +112,11 @@ export function useSites({
       // Normaliza la respuesta aceptando un arreglo directo o una propiedad items.
       const list: Site[] = Array.isArray(data)
         ? data
-        : Array.isArray(data?.items)
-        ? data.items
-        : [];
-
+        : Array.isArray(data?.data)
+          ? data.data
+          : Array.isArray(data?.items)
+            ? data.items
+            : [];
       // Guarda el listado normalizado y lo devuelve a quien llamó a la función.
       setSites(list);
       return list;
