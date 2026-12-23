@@ -1,4 +1,6 @@
 // components/InterventionBottomSheet.tsx
+// Panel inferior (bottom sheet) reutilizable:
+//  muestra una lista de opciones seleccionables en un modal que sube desde abajo. Se usa para filtrar por centro y para ordenar los pendientes.
 import React from "react";
 import {
   Modal,
@@ -107,20 +109,6 @@ export function InterventionBottomSheet({
                 </Text>
               ) : null}
             </View>
-
-            <Pressable
-              onPress={onClose}
-              style={{
-                height: 32,
-                width: 32,
-                alignItems: "center",
-                justifyContent: "center",
-                borderRadius: 999,
-                backgroundColor: "#edbfbf",
-              }}
-            >
-              <Ionicons name="close" size={18} color="#14532d" />
-            </Pressable>
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false}>

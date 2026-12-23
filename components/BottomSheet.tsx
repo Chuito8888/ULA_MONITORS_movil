@@ -11,6 +11,7 @@ import {
   // PanResponder: detecta el arrastre del dedo sobre la manija
   PanResponder,
   Pressable,
+  Platform,
   ScrollView,
   Text,
   // useWindowDimensions: hook que entrega el tamaño actual de la pantalla

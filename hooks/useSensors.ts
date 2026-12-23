@@ -1,24 +1,56 @@
 // Hooks de React para mantener el estado y memorizar la función de registro.
-import { useCallback, useState } from "react";
+import { useCallback, useState } from 'react';
 // Tipos compartidos para representar errores de API y sensores del sitio.
-import { ApiHookError } from "./useInterventions";
-import { SiteSensor } from "./useSites";
+import { ApiHookError } from './useInterventions';
+import { SiteSensor } from './useSites';
 // Utilidades compartidas para resolver la URL base y el tiempo de espera.
-import { REQUEST_TIMEOUT_MS, resolveApiBaseUrl } from "../config/api";
+import { REQUEST_TIMEOUT_MS, resolveApiBaseUrl } from '../config/api';
 // Aviso al perfil cuando se registra un sensor.
-import { emitirJornada } from "../utils/eventosJornada";
+import { emitirJornada } from '../utils/eventosJornada';
 
 // Ubicaciones admitidas para un sensor.
-export type SensorPosition = "jaula" | "ponton";
+export type SensorPosition = 'jaula' | 'ponton';
 
 // Datos requeridos para crear un sensor en la API.
 export interface CreateSensorInput {
   site_id: string | number;
-  name: string;
+  sensor_name: string;
   position: SensorPosition;
   depth: number;
   oxygen_min: number;
   oxygen_max: number;
+}
+
+const CAMPOS_SENSOR: Record<string, string> = {
+  site_id: 'Centro',
+  name: 'Nombre',
+  sensor_name: 'Nombre',
+  position: 'Ubicación',
+  depth: 'Profundidad',
+  oxygen_min: 'Oxígeno mínimo',
+  oxygen_max: 'Oxígeno máximo',
+};
+
+function describirDetalleApi(detail: unknown): string | null {
+  if (typeof detail === 'string') return detail.trim() || null;
+  if (!Array.isArray(detail)) return null;
+
+  const errores = detail.flatMap((item: unknown) => {
+    if (!item || typeof item !== 'object') return [];
+    const error = item as { loc?: unknown; msg?: unknown };
+    if (typeof error.msg !== 'string' || !error.msg.trim()) return [];
+
+    const ubicacion = Array.isArray(error.loc)
+      ? error.loc.filter((parte): parte is string => typeof parte === 'string' && parte !== 'body')
+      : [];
+    const campo =
+      ubicacion.length > 0
+        ? (CAMPOS_SENSOR[ubicacion[ubicacion.length - 1]] ?? ubicacion.join('.'))
+        : '';
+    return [`${campo ? `${campo}: ` : ''}${error.msg.trim()}`];
+  });
+
+  return errores.length > 0 ? errores.join('\n') : null;
 }
 
 // Configuración que recibe el hook: token obligatorio y URL opcional.
@@ -28,10 +60,7 @@ interface UseSensorsOptions {
 }
 
 // Proporciona el estado y las acciones para registrar sensores.
-export function useSensors({
-  token,
-  apiBaseUrl,
-}: UseSensorsOptions) {
+export function useSensors({ token, apiBaseUrl }: UseSensorsOptions) {
   // Resuelve la URL base desde las opciones o variables de entorno.
   const baseUrl = resolveApiBaseUrl(apiBaseUrl);
 
@@ -51,50 +80,62 @@ export function useSensors({
       // Verifica que exista una URL base configurada antes de consultar la API.
       if (!baseUrl) {
         setError({
-          type: "unknown",
-          message:
-            "No está configurada la URL base de la API. Revisa tu variable de entorno.",
+          type: 'unknown',
+          message: 'No está configurada la URL base de la API. Revisa tu variable de entorno.',
         });
         return null;
       }
 
       // Sin credenciales no se puede realizar la petición autenticada.
       if (!token) {
-        setError({ type: "unauthorized", message: "No hay token de sesión activo." });
+        setError({ type: 'unauthorized', message: 'No hay token de sesión activo.' });
+        return null;
+      }
+
+      if (input.site_id === '' || input.site_id === null || input.site_id === undefined) {
+        setError({ type: 'validation', message: 'Selecciona un centro para el sensor.' });
         return null;
       }
 
       // Elimina espacios externos y evita registrar nombres vacíos.
-      const cleanName = input.name.trim();
+      const cleanName = input.sensor_name.trim();
       if (!cleanName) {
-        setError({ type: "validation", message: "El nombre del sensor es obligatorio." });
+        setError({ type: 'validation', message: 'El nombre del sensor es obligatorio.' });
         return null;
       }
 
       // Verifica que la ubicación pertenezca a las opciones permitidas.
-      if (input.position !== "jaula" && input.position !== "ponton") {
+      if (input.position !== 'jaula' && input.position !== 'ponton') {
         setError({
-          type: "validation",
+          type: 'validation',
           message: 'La posición debe ser "jaula" o "ponton".',
         });
         return null;
       }
 
       // La profundidad debe ser numérica y no negativa.
-      if (Number.isNaN(input.depth) || input.depth < 0) {
-        setError({ type: "validation", message: "La profundidad debe ser un número válido." });
+      if (!Number.isFinite(input.depth) || input.depth < 0) {
+        setError({
+          type: 'validation',
+          message: 'La profundidad debe ser un número válido igual o mayor que 0 m.',
+        });
         return null;
       }
 
-      // Los límites de oxígeno deben ser números y el mínimo menor al máximo.
-      if (
-        Number.isNaN(input.oxygen_min) ||
-        Number.isNaN(input.oxygen_max) ||
-        input.oxygen_min >= input.oxygen_max
-      ) {
+      if (!Number.isFinite(input.oxygen_min)) {
+        setError({ type: 'validation', message: 'El oxígeno mínimo debe ser un número válido.' });
+        return null;
+      }
+
+      if (!Number.isFinite(input.oxygen_max)) {
+        setError({ type: 'validation', message: 'El oxígeno máximo debe ser un número válido.' });
+        return null;
+      }
+
+      if (input.oxygen_min >= input.oxygen_max) {
         setError({
-          type: "validation",
-          message: "El oxígeno mínimo (oxygen_min) debe ser menor que el máximo (oxygen_max).",
+          type: 'validation',
+          message: 'El oxígeno mínimo debe ser menor que el oxígeno máximo.',
         });
         return null;
       }
@@ -108,15 +149,15 @@ export function useSensors({
       try {
         // Envía los datos validados al endpoint de creación de sensores.
         const response = await fetch(`${baseUrl}/sensors`, {
-          method: "POST",
+          method: 'POST',
           headers: {
             Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-            Accept: "application/json",
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
           },
           body: JSON.stringify({
             site_id: input.site_id,
-            name: cleanName,
+            sensor_name: cleanName,
             position: input.position,
             depth: input.depth,
             oxygen_min: input.oxygen_min,
@@ -130,26 +171,26 @@ export function useSensors({
 
         // Traduce los códigos HTTP a errores comprensibles para la interfaz.
         if (!response.ok) {
-          const msg = typeof data?.detail === "string" ? data.detail : null;
+          const msg = describirDetalleApi(data?.detail);
           if (response.status === 401) {
-            setError({ type: "unauthorized", status: 401, message: msg ?? "Token inválido." });
+            setError({ type: 'unauthorized', status: 401, message: msg ?? 'Token inválido.' });
           } else if (response.status === 403) {
             setError({
-              type: "forbidden",
+              type: 'forbidden',
               status: 403,
-              message: msg ?? "Se requiere scope field para registrar sensores.",
+              message: msg ?? 'Se requiere scope field para registrar sensores.',
             });
           } else if (response.status === 400 || response.status === 422) {
             setError({
-              type: "validation",
+              type: 'validation',
               status: response.status,
-              message: msg ?? "Rango de oxígeno o datos del sensor inválidos.",
+              message: msg ?? 'Rango de oxígeno o datos del sensor inválidos.',
             });
           } else if (response.status >= 500) {
-            setError({ type: "server", status: response.status, message: "Error del servidor." });
+            setError({ type: 'server', status: response.status, message: 'Error del servidor.' });
           } else {
             setError({
-              type: "unknown",
+              type: 'unknown',
               status: response.status,
               message: msg ?? `Error al registrar sensor (${response.status}).`,
             });
@@ -159,17 +200,17 @@ export function useSensors({
 
         // Guarda y devuelve el sensor creado cuando la API responde correctamente.
         setCreatedSensor(data);
-        // Avisa al perfil para que "Mi jornada" sume el sensor al instante
-        emitirJornada("sensorRegistrado", data);
+        // este evento refresca los centros y suma el alta a "mi jornada".
+        emitirJornada('sensorRegistrado', data);
         return data;
       } catch (err: unknown) {
         // Diferencia el vencimiento del tiempo límite de otros errores de red.
-        const isAbort = err instanceof Error && err.name === "AbortError";
+        const isAbort = err instanceof Error && err.name === 'AbortError';
         setError({
-          type: "network",
+          type: 'network',
           message: isAbort
-            ? "Tiempo de espera agotado al registrar el sensor."
-            : "Error de red al registrar el sensor.",
+            ? 'Tiempo de espera agotado al registrar el sensor.'
+            : 'Error de red al registrar el sensor.',
         });
         return null;
       } finally {

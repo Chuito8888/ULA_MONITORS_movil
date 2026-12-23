@@ -1,32 +1,38 @@
 import { useCallback, useEffect, useState } from "react";
 import { REQUEST_TIMEOUT_MS, resolveApiBaseUrl } from "../config/api";
-
 // Este es el hook que permite iniciar sesión en la app
 
 // Tipos de datos que se esperan de la API
 export interface TokenResponse {
-  access_token: string;
+  access_token: string; //Campo obligatorio (Token JWT)
   token_type?: string;
-  scope?: string;
+  scope?: string; //Campo opcional (Scope de permisos del token: por ejemplo "técnico")
 }
 
 // Tipos de errores que se pueden presentar durante la autenticación y estado http de la respuesta de la API
 // Pueden fallar las credenciales, el scope, la validación de datos, la red o el servidor. También puede haber errores desconocidos.
+//Validation: Campos vacios
+//Credentials: Usuario o contraseña inválidos
+//Scope: Scope inválido (no tiene permisos de técnico en terreno)
+//Network: Fallo de conexión o timeout
+//Server: Error interno del servidor de la API
+//Unknown: Cualquier otro error inesperado
 export interface AuthError {
   type: "validation" | "credentials" | "scope" | "network" | "server" | "unknown";
   message: string;
   status?: number;
 }
-
+// Interfaz para el almacenamiento de tokens, permite guardar, recuperar y eliminar tokens de manera asíncrona
 export interface TokenStorage {
   getItem: (key: string) => Promise<string | null>;
   setItem: (key: string, value: string) => Promise<void>;
   removeItem: (key: string) => Promise<void>;
 }
 
+//Nombre de la clave donde se guarda el token en el almacenamiento local
 const TOKEN_STORAGE_KEY = "@ula_monitors_field_token";
 
-// Almacenamiento en memoria por defecto
+// Almacenamiento en memoria por defecto, se borra al cerrar/recargar la app.
 const memoryStorage: TokenStorage = (() => {
   const store = new Map<string, string>();
   return {
@@ -40,6 +46,7 @@ const memoryStorage: TokenStorage = (() => {
   };
 })();
 
+//son los ajustes opcionales del login (qué URL usar, dónde guardar el token y qué permiso exigir).
 interface UseAuthOptions {
   apiBaseUrl?: string;
   storage?: TokenStorage;
@@ -148,6 +155,7 @@ export function useAuth(options: UseAuthOptions = {}) {
       // Primero limpia errores previos
       setError(null);
 
+      //Verificación de que existe la URL de la API, si no existe se establece un error desconocido y se retorna null
       if (!baseUrl) {
         setError({
           type: "unknown",
@@ -188,28 +196,33 @@ export function useAuth(options: UseAuthOptions = {}) {
       }
 
       // Inicia la petición de login, se establece isLoading en true y se crea un AbortController para manejar el timeout
+      //(basicamente la pantalla de cargando mientras se espera la respuesta de la API)
       setIsLoading(true);
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
       try {
         // Se prepara el body de la petición con los datos de usuario y contraseña
+        // Así se envian los datos como un formulario x-www-form-urlencoded, que es lo que espera la API de ULA Monitors
         const body = new URLSearchParams({
           username: cleanUsername,
           password: cleanPassword,
         }).toString();
 
+        //Se envia la petición POST a la API para obtener el token, con los headers adecuados y el body preparado
         const response = await fetch(`${baseUrl}/token`, {
           method: "POST",
           headers: {
             "Content-Type": "application/x-www-form-urlencoded",
-            Accept: "application/json",
+            Accept: "application/json",// Se espera una respuesta en JSON
           },
           body,
-          signal: controller.signal,
+          signal: controller.signal,//Conecta con el AbortController para poder cancelar la petición si se excede el tiempo de espera
         });
 
+        //Prepara un contenedor para el JSON de la respuesta, si es que la respuesta tiene un content-type de application/json
         let data: (TokenResponse & { detail?: unknown }) | null = null;
+        // Se obtiene el content-type de la respuesta y si es JSON, se parsea la respuesta a un objeto
         const contentType = response.headers.get("content-type") ?? "";
         if (contentType.includes("application/json")) {
           data = await response.json();
@@ -305,9 +318,12 @@ export function useAuth(options: UseAuthOptions = {}) {
           setScope(data.scope);
         }
 
+        //Guarda el token en el almacenamiento local y en el estado del hook, y retorna el token
+        //Activa la sesión
         await storage.setItem(TOKEN_STORAGE_KEY, data.access_token);
         setToken(data.access_token);
         return data.access_token;
+
       } catch (err: unknown) {
         // Manejo de errores de red y timeout
         if (err instanceof Error && err.name === "AbortError") {
@@ -335,6 +351,8 @@ export function useAuth(options: UseAuthOptions = {}) {
   );
 
   const logout = useCallback(async () => {
+    // Limpia el token, scope y error del estado del hook y elimina el token del almacenamiento local
+    // Es decir, cierra la sesión del usuario
     setError(null);
     setToken(null);
     setScope(null);
@@ -347,11 +365,11 @@ export function useAuth(options: UseAuthOptions = {}) {
 
   // Retorna el estado de autenticación y las funciones de login, logout y manejo de errores
   return {
-    token,
-    scope,
+    token,//JWT token activo
+    scope,//Permisos recibidos
     isAuthenticated: Boolean(token),
     isRestoringSession,
-    isLoading,
+    isLoading,//Bloquea el boton de login mientras carga
     error,
     login,
     logout,

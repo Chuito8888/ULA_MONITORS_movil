@@ -27,14 +27,15 @@ const ICON_COLORS = {
   dangerText: "#fecaca",
 };
 
-interface CampoLoginProps extends Omit<TextInputProps, "className"> {
+interface CampoLoginProps extends Omit<TextInputProps, "className"> {//Hereda los props de TextInputProps, pero omite className para poder usar TailwindCSS
   inputRef?: React.RefObject<TextInput | null>;
   icono: React.ComponentProps<typeof Ionicons>["name"];
-  errorMensaje?: string | null;
-  derecha?: React.ReactNode;
+  errorMensaje?: string | null; //Texto de error bajo el campo de input
+  derecha?: React.ReactNode; //Se usa para mostrar el botó de mostrar contraseña
 }
 
 // Campo tipo píldora con ícono circular a la izquierda
+// Da forma a los inputs para el LoginScreen, con ícono a la izquierda y mensaje de error debajo del campo
 function CampoLogin({
   inputRef,
   icono,
@@ -72,15 +73,15 @@ function CampoLogin({
 }
 
 // Componente que representa la pantalla de inicio de sesión usando el estado real de LoginController
-function LoginScreen({ state }: { state: LoginRenderState }) {
-  const insets = useSafeAreaInsets();
-  const [verClave, setVerClave] = useState<boolean>(false);
+function LoginScreen({ state }: { state: LoginRenderState }) { //recibe el objeto state pasado por el LoginController
+  const insets = useSafeAreaInsets(); //Obtiene los márgenes de la pantalla
+  const [verClave, setVerClave] = useState<boolean>(false);//Oculta la contraseña por defecto
   const claveRef = useRef<TextInput | null>(null);
 
   const handleIngresar = async () => {
-    if (state.isLoading) return;
-    Keyboard.dismiss();
-    await state.submitLogin();
+    if (state.isLoading) return;//La función se corta si ya hay una petición en curso
+    Keyboard.dismiss();//Oculta el teclado al presionar el botón de ingresar
+    await state.submitLogin();//Dispara el login a través del controlador->hook
   };
 
   // Separa errores de validación de campos vacíos frente a errores de API/red/scope
@@ -264,7 +265,7 @@ export default function App() {
           if (state.isAuthenticated) {
             return (
               <NavigationContainer>
-                <TechnicianTabsNavigator
+                <TechnicianTabsNavigator //Renderiza la navegación por pestañas si el usuario está autenticado
                   token={state.token}
                   onLogout={state.logout}
                 />

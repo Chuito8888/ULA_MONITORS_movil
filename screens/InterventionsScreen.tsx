@@ -1,4 +1,6 @@
 // screens/InterventionsScreen.tsx
+// Pantalla 'Pendientes' del técnico: lista las intervenciones abiertas, permite filtrarlas por centro,
+// ordenarlas y abrir el detalle para cerrarlas.
 import { colores, sombraSuave } from '../utils/colores';
 import React, { useMemo, useState } from "react";
 import {
@@ -22,8 +24,9 @@ import {
 } from "../components/InterventionsBottomSheet";
 import { InterventionDetailView } from "../components/InterventionDetailView";
 
+// Formas de ordenar la lista: más antiguas, más recientes o agrupadas por centro.
 type SortOrder = "oldest" | "newest" | "site";
-
+// Opciones del panel de orden: valor interno, textos que se muestran e ícono.
 const SORT_OPTIONS: {
   value: SortOrder;
   title: string;
@@ -53,13 +56,13 @@ const SORT_OPTIONS: {
       icon: "location-outline",
     },
   ];
-
+// Convierte una fecha en milisegundos para poder compararla; si falta o no es válida devuelve 0.
 function getTimestamp(dateStr?: string): number {
   if (!dateStr) return 0;
   const parsed = new Date(dateStr).getTime();
   return Number.isNaN(parsed) ? 0 : parsed;
 }
-
+// Texto relativo corto ('hace 5 min', 'hace 2 h', 'hace 3 d') para saber cuánto lleva abierta una intervención.
 function timeAgo(dateStr?: string): string {
   const ts = getTimestamp(dateStr);
   if (!ts) return "";
@@ -70,12 +73,13 @@ function timeAgo(dateStr?: string): string {
   const diffDays = Math.floor(diffHours / 24);
   return `hace ${diffDays} d`;
 }
-
+// El token de sesión llega desde fuera (lo guarda el login).
 interface InterventionsScreenProps {
   token: string | null;
 }
-
+// Pantalla principal de pendientes: alterna entre la lista y el detalle de una intervención.
 export function InterventionsScreen({ token }: InterventionsScreenProps) {
+   // Datos y acciones de las intervenciones abiertas: lista, filtro por centro, estados de carga y cierre, error, y funciones para recargar y cerrar.
   const {
     interventions,
     selectedSiteId,
@@ -87,16 +91,16 @@ export function InterventionsScreen({ token }: InterventionsScreenProps) {
     closeIntervention,
     clearError,
   } = useInterventions({ token });
-
+// Lista de centros: sirve para mostrar nombres y para llenar el filtro.
   const { sites } = useSites({ token });
-
+// Estado local de la pantalla: orden actual, panel abierto (centro u orden), refresco manual, intervención elegida y mensaje de éxito.
   const [sortOrder, setSortOrder] = useState<SortOrder>("oldest");
   const [activeSheet, setActiveSheet] = useState<"site" | "sort" | null>(null);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [selectedIntervention, setSelectedIntervention] =
     useState<Intervention | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-
+// Diccionario id -> nombre de centro, para buscar nombres rápido sin recorrer la lista cada vez.
   const siteNameById = useMemo(() => {
     const map: Record<string, string> = {};
     sites.forEach((s) => {
@@ -106,7 +110,7 @@ export function InterventionsScreen({ token }: InterventionsScreenProps) {
     });
     return map;
   }, [sites]);
-
+ // Nombre del centro de una intervención: usa el que trae la API; si no, lo busca por id; como último recurso muestra 'Centro #id'.
   const getSiteName = (item: Intervention): string => {
     if (item.site_name && item.site_name.trim().length > 0) {
       return item.site_name;
@@ -116,7 +120,7 @@ export function InterventionsScreen({ token }: InterventionsScreenProps) {
     }
     return "Centro";
   };
-
+// Copia ordenada de la lista según el criterio elegido (no se modifica el arreglo original).
   const sortedInterventions = useMemo(() => {
     const copy = [...interventions];
     return copy.sort((a, b) => {
@@ -137,19 +141,20 @@ export function InterventionsScreen({ token }: InterventionsScreenProps) {
     });
   }, [interventions, sortOrder, siteNameById]);
 
+ // Gesto de 'deslizar para actualizar': vuelve a pedir las pendientes respetando el filtro de centro.
   const handleRefresh = async () => {
     setRefreshing(true);
     await fetchOpenInterventions(selectedSiteId);
     setRefreshing(false);
   };
-
+// Muestra un mensaje breve y lo oculta solo a los 3,5 segundos (si no apareció otro mensaje mientras tanto).
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => {
       setToastMessage((curr) => (curr === msg ? null : curr));
     }, 3500);
   };
-
+// Si hay una intervención elegida se muestra su detalle en lugar de la lista.
   if (selectedIntervention) {
     return (
       <InterventionDetailView
@@ -170,7 +175,7 @@ export function InterventionsScreen({ token }: InterventionsScreenProps) {
       />
     );
   }
-
+// Opciones del panel de centros: 'Todos los centros' (id null) más los centros ordenados por nombre.
   const siteOptions: SheetOptionItem[] = [
     {
       id: null,
@@ -187,22 +192,22 @@ export function InterventionsScreen({ token }: InterventionsScreenProps) {
         icon: "location-outline" as const,
       })),
   ];
-
+// Opciones del panel de orden, adaptadas al formato que espera el panel.
   const sortSheetOptions: SheetOptionItem[] = SORT_OPTIONS.map((opt) => ({
     id: opt.value,
     title: opt.title,
     subtitle: opt.detail,
     icon: opt.icon,
   }));
-
+// Texto del botón de filtro: nombre del centro activo o 'Todos los centros'.
   const currentSiteLabel =
     selectedSiteId !== null
       ? siteNameById[String(selectedSiteId)] ?? `Centro #${selectedSiteId}`
       : "Todos los centros";
-
+ // Criterio de orden activo (si no se encuentra, usa el primero).
   const currentSort =
     SORT_OPTIONS.find((o) => o.value === sortOrder) ?? SORT_OPTIONS[0];
-
+// Subtítulo con el conteo de pendientes (con singular y plural). Ojo: por ahora no se usa en el JSX, así que no se ve en pantalla.
   const subtitle = isLoading
     ? "Cargando tu trabajo pendiente…"
     : `${interventions.length} ${interventions.length === 1
@@ -211,6 +216,8 @@ export function InterventionsScreen({ token }: InterventionsScreenProps) {
     }`;
 
   return (
+ // Estructura: cabecera con filtros, lista de pendientes, mensaje de éxito (toast) y los dos paneles inferiores.
+
     <SafeAreaView className="flex-1 bg-[#eef6f0]" edges={["top"]} style={{ backgroundColor: colores.fondo }}>
       {/* Cabecera con filtros superiores */}
       <View className="rounded-b-[20px] bg-[#094a48] px-4 pb-3.5 pt-3" style={{

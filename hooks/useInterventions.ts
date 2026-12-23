@@ -2,8 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { REQUEST_TIMEOUT_MS, resolveApiBaseUrl } from "../config/api";
 import { emitirJornada } from "../utils/eventosJornada";
 
-// Hook para manejar la lógica de las intervenciones abiertas y el cierre de intervenciones
 
+// Flujo general: 1) al abrir la pantalla se cargan las pendientes,
+//  2) se pueden filtrar por centro, 
+// 3) closeIntervention cierra una y la quita de la lista.
+// Hook para manejar la lógica de las intervenciones abiertas y el cierre de intervenciones
 // Resultados posibles al cerrar una intervención
 export type InterventionOutcome =
   | "back_online"
